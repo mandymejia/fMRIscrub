@@ -8,7 +8,7 @@ DVARS(
   X,
   normalize = TRUE,
   cutoff_DPD = 5,
-  cutoff_ZD = qnorm(1 - 0.05/nrow(as.matrix_ifti(X))),
+  cutoff_ZD = -qnorm(0.05/(nrow(as.matrix_ifti(X)) - 1)),
   verbose = FALSE
 )
 }
@@ -31,7 +31,14 @@ Note that while voxel centering doesn't affect DVARS, it does affect
 DPD and ZD.}
 
 \item{cutoff_DPD, cutoff_ZD}{Numeric outlier cutoffs. Timepoints
-exceeding these cutoffs will be flagged as outliers.}
+exceeding these cutoffs will be flagged as outliers. The defaults are
+those of Afyouni and Nichols: \code{DPD > 5} (practical significance), and
+\code{ZD > qnorm(1 - .05/(T-1))} (statistical significance), where
+\eqn{T} is the number of timepoints. The latter is a one-sided test at
+\eqn{\alpha = 0.05} with a Bonferroni correction over the \eqn{T-1} DVARS
+values. It is the same as their rule
+\code{Stat.pvals < 0.05/(T-1)}, because \code{ZD} is
+\code{-qnorm(p)} for the upper-tail p-value \code{p}.}
 
 \item{verbose}{Should occasional updates be printed? Default is \code{FALSE}.}
 }

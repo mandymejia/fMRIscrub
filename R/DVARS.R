@@ -6,6 +6,10 @@
 #' @param x Numeric vector of data to estimate standard deviation for. 
 #' @param d The scalar power transformation parameter. \eqn{w = x^{1/d}} is
 #'  computed to obtain \eqn{w \sim N(\mu_w, \sigma_w^2)}.
+#'
+#' Quantiles use \code{type=5}, the definition of MATLAB's \code{quantile()},
+#'  to match \code{DVARSCalc.m} of Afyouni and Nichols. (Their Python code uses
+#'  \code{numpy.percentile}, which is R's default \code{type=7}.)
 #' 
 #' @importFrom stats quantile median
 #' 
@@ -15,7 +19,8 @@
 #' 
 sd_hIQR <- function(x, d=1){
   w <- x^(1/d) # Power trans.: w~N(mu_w, sigma_w^2)
-  sd <- (quantile(w, .5) - quantile(w, .25)) / (1.349/2) # hIQR
+  # hIQR. type=5 is MATLAB's quantile(), as in DVARSCalc.m.
+  sd <- (quantile(w, .5, type=5) - quantile(w, .25, type=5)) / (1.349/2)
   out <- (d * median(w)^(d - 1)) * sd # Delta method
   # In the paper, the above formula incorrectly has d^2 instead of d.
   # The code on github correctly uses d.
@@ -44,7 +49,14 @@ sd_hIQR <- function(x, d=1){
 #'  DPD and ZD.
 # @param cutoff_DVARS
 #' @param cutoff_DPD,cutoff_ZD Numeric outlier cutoffs. Timepoints
-#'  exceeding these cutoffs will be flagged as outliers.
+#'  exceeding these cutoffs will be flagged as outliers. The defaults are
+#'  those of Afyouni and Nichols: \code{DPD > 5} (practical significance), and
+#'  \code{ZD > qnorm(1 - .05/(T-1))} (statistical significance), where
+#'  \eqn{T} is the number of timepoints. The latter is a one-sided test at
+#'  \eqn{\alpha = 0.05} with a Bonferroni correction over the \eqn{T-1} DVARS
+#'  values. It is the same as their rule
+#'  \code{Stat.pvals < 0.05/(T-1)}, because \code{ZD} is
+#'  \code{-qnorm(p)} for the upper-tail p-value \code{p}.
 #' @param verbose Should occasional updates be printed? Default is \code{FALSE}.
 #'
 #' @return A list with components
@@ -66,7 +78,7 @@ sd_hIQR <- function(x, d=1){
 DVARS <- function(
   X, normalize=TRUE, 
   cutoff_DPD=5,
-  cutoff_ZD=qnorm(1 - .05 / nrow(as.matrix_ifti(X))),
+  cutoff_ZD=-qnorm(.05 / (nrow(as.matrix_ifti(X)) - 1)),
   verbose=FALSE){
 
   cutoff_DVARS <- NULL
@@ -110,12 +122,17 @@ DVARS <- function(
   sigma_0 <- sd_hIQR(DV2, d=3) # pg 305: cube root power trans
   v <- 2*mu_0^2/sigma_0^2
   X <- v/mu_0 * DV2 # pg 298: ~X^2(v=2*mu_0^2/sigma_0^2)
-  P <- pchisq(X, v)
-  ZD <- ifelse(
-    abs(P-.5)<.49999, # avoid overflow if P is near 0 or 1
-    qnorm(1 - pchisq(X, v)), # I don't understand why they use 1-pchisq(X,v) instead of just pchisq(X,v)
-    (DV2-mu_0)/sigma_0  # avoid overflow by approximating
-  )
+  # Upper-tail p-value: small when DVARS is high.
+  #   (`Pval = chi2cdf(X, nu, 'upper')` in DVARSCalc.m.)
+  P <- pchisq(X, v, lower.tail=FALSE)
+  # Z-score that rises with DVARS: the normal quantile with the same
+  #   upper-tail p-value. (`NDVARS_X2 = -norminv(Pval)` in DVARSCalc.m.)
+  ZD <- -qnorm(P)
+  # Where P is 0 or 1 to machine precision, the z-score is infinite. There,
+  #   use the normal approximation to the chi-square, (X - v)/sqrt(2v), which
+  #   equals (DV2 - mu_0)/sigma_0. (`NDVARS_X20`, used only for the infs.)
+  ZD_inf <- is.infinite(ZD)
+  ZD[ZD_inf] <- ((X - v) / sqrt(2*v))[ZD_inf]
 
   out <- list(
     measure = data.frame(D=c(0,D), DVARS=c(0,DVARS_), DPD=c(0,DPD), ZD=c(0,ZD)),
