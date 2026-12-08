@@ -367,3 +367,24 @@ test_that("columns with NA, NaN or infinite values are masked out", {
   Xi <- matrix(as.integer(round(X)), nrow(X)); Xi[2, 3] <- NA
   expect_identical(which(suppressWarnings(pscrub(Xi, "PCA"))$mask == -1), 3L)
 })
+
+test_that("the PCA from the cross-product is the SVD of the data", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  ps <- pscrub(X, "PCA", kurt_quantile=0, full_PCA=TRUE)
+  # Reference: SVD of the nuisance-regressed, centered and scaled data.
+  Xp <- fMRItools::nuisance_regression(X, cbind(1, fMRItools::dct_bases(70, 4)))
+  Xp <- fMRItools::scale_med(Xp)
+  sv <- svd(Xp)
+  # The data have rank 66: 70, less 5 for the nuisance regression, plus 1
+  #   because centering on the medians adds a constant back to each column.
+  q <- seq(66)
+  expect_equal(ps$PCA$D[q], sv$d[q], tolerance=1e-8)
+  expect_true(all(ps$PCA$D[-q] < 1e-6 * ps$PCA$D[1]))
+  # Scores are equal up to the sign of each column.
+  expect_equal(abs(colSums(ps$PCA$U[, q] * sv$u[, q])), rep(1, 66), tolerance=1e-8)
+  expect_equal(crossprod(ps$PCA$U), diag(70), tolerance=1e-8, ignore_attr=TRUE)
+  # Leverage from the first PCs
+  psk <- pscrub(X, "PCA", kurt_quantile=0)
+  k <- ncol(psk$PCA$U)
+  expect_equal(psk$measure, rowSums(sv$u[, seq(k)]^2), tolerance=1e-8)
+})

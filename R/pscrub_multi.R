@@ -348,25 +348,29 @@ pscrub_multi = function(
       )
       names(out$PCA) <- toupper(names(out$PCA))
     } else {
-      # Conserve memory by using `XXt`.
+      # Conserve memory by using `XXt`. It is symmetric, so use `eigen`, which
+      #   is faster than `svd`: its eigenvectors are the PC scores (U), and
+      #   its eigenvalues are the squared singular values of X.
       out$PCA <- tryCatch(
-        { svd(tcrossprod(X))[c("u", "d", "v")] },
+        { 
+          XXt_eig <- eigen(tcrossprod(X), symmetric=TRUE)
+          # Tiny negative eigenvalues can occur if X is not full rank.
+          list(U = XXt_eig$vectors, D = sqrt(pmax(0, XXt_eig$values)))
+        },
         error = function(cond) {
           message(cond)
           if (!requireNamespace("corpcor", quietly = TRUE)) {
             stop(
-              "`svd` failed, and the backup routine `corpcor::fast.svd` ", 
+              "`eigen` failed, and the backup routine `corpcor::fast.svd` ", 
               "is not available since the Package \"corpcor\" is needed. ",
               "Please install it.", call. = FALSE
             )
           }
           cat("Trying `corpcor::fast.svd`.\n")
-          return(corpcor::fast.svd(tcrossprod(X))[c("u", "d", "v")])
+          XXt_svd <- corpcor::fast.svd(tcrossprod(X))
+          return(list(U = XXt_svd$u, D = sqrt(XXt_svd$d)))
         }
       )
-      names(out$PCA) <- toupper(names(out$PCA))
-      out$PCA$D <- sqrt(out$PCA$D)
-      out$PCA$V <- NULL
     }
     # Keep only the above-average variance/PESEL PCs (whichever is greater).
     if (any(valid_projection_PESEL %in% projection)) {
