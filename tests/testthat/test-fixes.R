@@ -620,3 +620,11 @@ test_that("summary and print give text, and do not plot", {
   expect_equal(s_fd$n_flagged[["FD"]], sum(fd$outlier_flag))
   expect_true(any(grepl("Units: +mm", out_fd)))
 })
+
+test_that("renamed functions are deprecated, and still work", {
+  expect_warning(s <- flags_to_nuis_spikes(c(3, 7), 10), "flags2spikes", class="deprecatedWarning")
+  expect_identical(s, flags2spikes(c(3, 7), 10))
+  expect_warning(dv <- scrub(Dat1, "DVARS"), "IDvols", class="deprecatedWarning")
+  expect_identical(dv, DVARS(Dat1))
+  expect_identical(suppressWarnings(scrub(Dat1, "DVARS", cutoff_DPD=3)), IDvols(Dat1, "DVARS", cutoff_DPD=3))
+})
