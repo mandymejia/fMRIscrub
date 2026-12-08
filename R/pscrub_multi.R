@@ -330,7 +330,10 @@ pscrub_multi = function(
   if ("PCA" %in% base_projection){# || "fusedPCA" %in% base_projection) {
     if (verbose) { cat("Computing PCA.\n") }
     # Compute the SVD of X or XXt.
-    if (get_dirs) {# || "fusedPCA" %in% base_projection) {
+    # The full SVD of X is only needed if all the directions (V) are wanted. 
+    #   Otherwise, get the scores (U) and singular values (D) from XXt, and 
+    #   compute the directions of just the PCs which are kept, further below.
+    if (get_dirs && full_PCA) {# || "fusedPCA" %in% base_projection) {
       out$PCA <- tryCatch(
         { svd(X)[c("u", "d", "v")] },
         error = function(cond) {
@@ -440,8 +443,18 @@ pscrub_multi = function(
   if (!is.null(out$PCA$U) && !full_PCA) {
     out$PCA$U <- out$PCA$U[, seq(maxK_PCA), drop=FALSE]
     out$PCA$D <- out$PCA$D[seq(maxK_PCA), drop=FALSE]
-    if (!is.null(out$PCA$V)) { 
-      out$PCA$V <- out$PCA$V[, seq(maxK_PCA), drop=FALSE]
+    if (get_dirs) {
+      # Directions of the PCs which are kept: since X = U D V', V = X' U D^(-1).
+      out$PCA$V <- crossprod(X, out$PCA$U)
+      for (kk in seq(maxK_PCA)) {
+        # (A PC with no variance has no direction.)
+        out$PCA$V[, kk] <- if (out$PCA$D[kk] > 1e-8 * out$PCA$D[1]) {
+          out$PCA$V[, kk] / out$PCA$D[kk]
+        } else {
+          0
+        }
+      }
+      out$PCA <- out$PCA[c("U", "D", "V", setdiff(names(out$PCA), c("U", "D", "V")))]
     }
   }
 

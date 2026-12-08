@@ -401,3 +401,33 @@ test_that("the number of above-average variance PCs is the same for PCA and ICA"
   expect_identical(ncol(pscrub(X, "ICA", PESEL=FALSE, kurt_quantile=0)$ICA$M), k)
   expect_equal(pscrub_multi(X, "ICA2")$PCA$nPCs_avgvar, k)
 })
+
+test_that("PCA directions are those of the SVD of the data", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  Xp <- fMRItools::scale_med(fMRItools::nuisance_regression(X, cbind(1, fMRItools::dct_bases(70, 4))))
+  sv <- svd(Xp)
+  ps <- pscrub(X, "PCA", get_dirs=TRUE)
+  k <- ncol(ps$PCA$U)
+  expect_identical(names(ps$PCA)[1:3], c("U", "D", "V"))
+  expect_identical(dim(ps$PCA$V), c(151L, k))
+  # Orthonormal, and equal to the right singular vectors up to sign...
+  expect_equal(crossprod(ps$PCA$V), diag(k), tolerance=1e-8, ignore_attr=TRUE)
+  expect_equal(abs(colSums(ps$PCA$V * sv$v[, seq(k)])), rep(1, k), tolerance=1e-8)
+  # ...with the same sign as the scores, so that the rank-k reconstruction matches.
+  expect_equal(
+    ps$PCA$U %*% diag(ps$PCA$D) %*% t(ps$PCA$V),
+    sv$u[, seq(k)] %*% diag(sv$d[seq(k)]) %*% t(sv$v[, seq(k)]),
+    tolerance=1e-8
+  )
+  # Same scores, leverage and flags with or without the directions.
+  ps0 <- pscrub(X, "PCA")
+  expect_equal(ps0$PCA$U, ps$PCA$U); expect_equal(ps0$measure, ps$measure)
+  expect_identical(ps0$outlier_flag, ps$outlier_flag)
+  # `full_PCA=TRUE` still returns all directions.
+  psf <- pscrub(X, "PCA", get_dirs=TRUE, full_PCA=TRUE)
+  expect_identical(dim(psf$PCA$V), c(151L, 70L))
+  expect_equal(psf$measure, ps$measure, tolerance=1e-8)
+  # Artifact images are unaffected by the signs.
+  ai <- artifact_images(ps)
+  expect_equal(ai$mean, sv$u[ai$idx, seq(k), drop=FALSE] %*% t(sv$v[, seq(k)]), tolerance=1e-8)
+})
