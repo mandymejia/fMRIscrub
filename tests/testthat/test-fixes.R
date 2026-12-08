@@ -29,3 +29,14 @@ test_that("DVARS stops on missing data with a clear message", {
   expect_error(DVARS(X), "2 column\\(s\\) with `NA` or `NaN`")
   expect_error(DVARS(X, normalize=FALSE), "2 column\\(s\\) with `NA` or `NaN`")
 })
+
+test_that("DVARS(normalize=TRUE) stops on centered data", {
+  X <- Dat1[, apply(Dat1 != 0, 2, any)]
+  Xc <- scale(X, scale=FALSE)
+  expect_error(DVARS(Xc), "seem to be centered")
+  expect_error(DVARS(-X), "zero or negative")
+  # The scale-invariant measures agree between the two valid routes.
+  dv <- DVARS(X); dvc <- DVARS(Xc, normalize=FALSE)
+  expect_equal(dv$measure$DPD, dvc$measure$DPD, tolerance=1e-8)
+  expect_equal(dv$measure$ZD, dvc$measure$ZD, tolerance=1e-8)
+})

@@ -105,7 +105,17 @@ DVARS <- function(
     }
     
     # Scale the entire image so that the median average of the voxels is 100.
-    X <- X / median(apply(X, 2, mean)) * 100
+    X_med <- median(apply(X, 2, mean))
+    if (X_med <= sqrt(.Machine$double.eps) * sqrt(mean(X^2))) {
+      stop(
+        "`normalize=TRUE` scales the data by the median of the mean image, ",
+        "but that is ", signif(X_med, 3), ", which is zero or negative ",
+        "relative to the scale of the data. The data seem to be centered ",
+        "already. Use `normalize=FALSE`, or provide data which have not been ",
+        "centered."
+      )
+    }
+    X <- X / X_med * 100
 
     # Center each voxel on its mean.
     X <- t(t(X) - apply(X, 2, mean))
