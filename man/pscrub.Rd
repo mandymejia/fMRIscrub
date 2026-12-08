@@ -119,8 +119,7 @@ quantile is estimated based on this distribution: see
 
 If no component has kurtosis above the quantile, no observations are
 flagged: leverage is zero for every observation and the cutoff is
-\code{NA}. The exception is the PCA projection without component
-detrending, which then uses the PC with the highest kurtosis.}
+\code{NA}.}
 
 \item{get_dirs}{Should the projection directions be returned? This is the
 \eqn{V} matrix in PCA and \eqn{S} matrix in ICA. The default is \code{FALSE}

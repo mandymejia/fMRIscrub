@@ -48,26 +48,3 @@ with_seed <- function(seed, expr){
   set.seed(seed)
   expr
 }
-
-#' Which of the first components have high kurtosis?
-#' 
-#' Get the indices of the high-kurtosis components among the first \code{n}. 
-#' 
-#' @param kurt,highkurt The kurtosis of each component, and whether it is high:
-#'  the two entries returned by \code{\link{high_kurtosis}}.
-#' @param n Only consider the first \code{n} components.
-#' @param min_1 If none of the first \code{n} components has high kurtosis, 
-#'  select the one with the highest kurtosis? Default: \code{FALSE} (select 
-#'  none).
-#' 
-#' @return The indices of the selected components. Can be empty.
-#'
-#' @keywords internal
-highkurt_comps <- function(kurt, highkurt, n, min_1=FALSE){
-  kurt <- kurt[seq(n)]
-  highkurt <- highkurt[seq(n)]
-  if (min_1 && !any(highkurt) && any(is.finite(kurt))) {
-    highkurt[which.max(kurt)] <- TRUE
-  }
-  which(highkurt)
-}

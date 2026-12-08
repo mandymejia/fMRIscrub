@@ -25,8 +25,7 @@
 #'  where \eqn{k} is the number of components determined by PESEL, and \eqn{k2}
 #'  is the number of principal components with above-average variance. If none
 #'  of the components has high kurtosis, no observations are flagged: leverage
-#'  is zero and the cutoff is \code{NA}. The exception is PCA without 
-#'  component detrending, which then uses the PC with the highest kurtosis.
+#'  is zero and the cutoff is \code{NA}.
 #'  
 #'  Use \code{"all"} to use all projection methods. Default: \code{"ICA_kurt"}.
 #' @return A \code{"IDvols_projection_multi"} object, i.e. a list with components
@@ -374,7 +373,8 @@ pscrub_multi = function(
     # Identify which PCs have high kurtosis.
     if (any(c("PCA_kurt", "PCA2_kurt") %in% projection)) {
       out$PCA[c("kurt", "highkurt")] <- high_kurtosis(
-        out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE)
+        out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, seed=seed
+      )
     }
   } else {
     # If computing ICA but not PCA or fusedPCA, just get the nPCs.
@@ -541,13 +541,8 @@ pscrub_multi = function(
     # Make projection.
     nComps_ii <- ifelse(grepl("2", proj_ii), out$PCA$nPCs_avgvar, out$PCA$nPCs_PESEL)
     if (grepl("kurt", proj_ii)) {
-      # If no component has high kurtosis: PCA without component detrending
-      #   uses the PC with the highest kurtosis. Otherwise, none is used.
-      Comps_ii <- highkurt_comps(
-        out[[base_ii]][[paste0("kurt", ifelse(comps_dt, "_dt", ""))]],
-        out[[base_ii]][[highkurt_ii]], nComps_ii,
-        min_1 = (base_ii == "PCA") && !comps_dt
-      )
+      # The high-kurtosis components among the first `nComps_ii`. Can be none.
+      Comps_ii <- which(out[[base_ii]][[highkurt_ii]][seq(nComps_ii)])
     } else {
       Comps_ii <- seq(nComps_ii)
     }

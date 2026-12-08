@@ -82,8 +82,7 @@
 #' 
 #'  If no component has kurtosis above the quantile, no observations are 
 #'  flagged: leverage is zero for every observation and the cutoff is 
-#'  \code{NA}. The exception is the PCA projection without component 
-#'  detrending, which then uses the PC with the highest kurtosis.
+#'  \code{NA}.
 # @param fusedPCA_kwargs Arguments to \code{\link{fusedPCA}} in list form. Valid
 #  entries are:
 #  

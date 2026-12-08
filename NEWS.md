@@ -2,6 +2,11 @@
 
 Changes to results:
 
+* `pscrub()`: with the PCA projection, if no PC has high kurtosis, nothing is
+  flagged: leverage is zero and the cutoff is `NA`. This is what the ICA 
+  projection, and PCA with component detrending, already did. Before, PCA 
+  without component detrending used the PC with the highest kurtosis, and so
+  flagged volumes in data without high-kurtosis PCs.
 * `pscrub()`: columns with a median absolute deviation of zero are masked out
   with a warning (`mask` value -2), instead of causing an error.
 * `pscrub()`: if PESEL estimates no components, two are used, as when it 
