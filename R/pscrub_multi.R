@@ -93,7 +93,7 @@
 #' }
 #'
 #' @importFrom pesel pesel
-#' @importFrom robustbase rowMedians
+#' @importFrom robustbase colMedians
 #' @importFrom stats mad qnorm var setNames
 #' @importFrom fMRItools is_integer is_constant nuisance_regression as.matrix_ifti dct_bases validate_design_mat is_1 is_posNum
 #' 
@@ -269,11 +269,18 @@ pscrub_multi = function(
       cat(action, "the data columns.\n")
     }
 
-    # Center & scale here, rather than calling `fMRItools::scale_med`, to save memory.
-    X <- t(X)
-    if (center) { X <- X - c(rowMedians(X)) }
+    # Center & scale here, rather than calling `fMRItools::scale_med`, to save
+    #   memory. Work on blocks of columns, and assign back into `X`, so that 
+    #   no copy of the whole of `X` (or its transpose) is made.
+    col_blocks <- function(n){ split(seq(n), ceiling(seq(n) / 2000)) }
+    X_mad <- vector("numeric", ncol(X))
+    for (cc in col_blocks(ncol(X))) {
+      Xcc <- X[, cc, drop=FALSE]
+      if (center) { Xcc <- Xcc - rep(colMedians(Xcc), each=T_) }
+      if (scale) { X_mad[cc] <- 1.4826 * colMedians(abs(Xcc)) }
+      if (center) { X[, cc] <- Xcc }
+    }
     if (scale) {
-      X_mad <- 1.4826 * c(rowMedians(abs(X)))
       # Columns with a MAD of zero cannot be scaled. This happens if a column 
       #   has the same value at more than half of its observations. Mask these
       #   columns out, like the constant columns.
@@ -283,16 +290,18 @@ pscrub_multi = function(
           stop("All data columns have a median absolute deviation (MAD) of zero.\n")
         }
         warning(
-          "Removing ", sum(X_mad0_mask), " data columns (out of ", nrow(X), 
+          "Removing ", sum(X_mad0_mask), " data columns (out of ", ncol(X), 
           ") with a median absolute deviation (MAD) of zero.\n"
         )
-        X <- X[!X_mad0_mask,,drop=FALSE]
+        X <- X[,!X_mad0_mask,drop=FALSE]
         X_mad <- X_mad[!X_mad0_mask]
         out$mask[out$mask == 1][X_mad0_mask] <- -2
       }
-      X <- X / X_mad
+      for (cc in col_blocks(ncol(X))) {
+        X[, cc] <- X[, cc, drop=FALSE] / rep(X_mad[cc], each=T_)
+      }
     }
-    X <- t(X)
+    rm(Xcc, X_mad)
   }
 
   # ----------------------------------------------------------------------------
