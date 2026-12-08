@@ -17,11 +17,15 @@
 
 \item{...}{further arguments passed to or from other methods.}
 
-\item{x}{Object of class \code{"IDvols_DVARS"}.}
+\item{x}{The summary, or the object of class \code{"IDvols_DVARS"}.}
 }
 \value{
-A plot of the scrubbing results
+A \code{"summary.IDvols_DVARS"} object: a list with the
+measure information, the number of timepoints, the minimum, quartiles and
+maximum of each DVARS measure, the outlier cutoffs, and the number and
+indices of the flagged timepoints for each set of flags.
 }
 \description{
-Summary method for class \code{"IDvols_DVARS"}
+Summary method for class \code{"IDvols_DVARS"}. To plot the results
+instead, use \code{plot}.
 }

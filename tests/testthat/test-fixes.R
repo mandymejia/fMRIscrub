@@ -572,3 +572,51 @@ test_that("plot dispatches for pscrub_multi results", {
   expect_identical(p$theme$legend.position, "right")
   expect_identical(plot(pscrub_multi(X, "PCA"))$theme$legend.position, "none")
 })
+
+test_that("summary and print give text, and do not plot", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  X[, 5] <- 1; X[2, 9] <- NA
+  ps <- suppressWarnings(pscrub(X, "PCA"))
+  dv <- DVARS(Dat1)
+  set.seed(0)
+  fd <- FD(matrix(cumsum(rnorm(600, sd=.05)), 100))
+
+  # No graphics device is opened by `summary` or `print`.
+  graphics.off()
+  s <- summary(ps)
+  out <- capture.output(print(ps))
+  out_dv <- capture.output(print(dv))
+  out_fd <- capture.output(print(fd))
+  expect_null(dev.list())
+
+  # Projection scrubbing
+  expect_s3_class(s, "summary.IDvols_projection")
+  expect_identical(s$n_time, 70L)
+  expect_equal(s$n_flagged[["Leverage"]], sum(ps$outlier_flag))
+  expect_identical(s$flagged$Leverage, which(ps$outlier_flag))
+  expect_equal(s$outlier_cutoff, ps$outlier_cutoff)
+  expect_equal(unname(s$measure_summary[1, ]), unname(quantile(ps$measure, c(0, .25, .5, .75, 1))))
+  expect_identical(s$mask, c(used=149L, missing=1L, constant=1L))
+  expect_identical(capture.output(print(s)), out)
+  expect_true(any(grepl("PROJECTION SCRUBBING", out)))
+  expect_true(any(grepl(paste0(sum(ps$outlier_flag), " of 70 timepoints"), out)))
+  expect_true(any(grepl("149 used; 1 masked for missing or infinite values; 1 masked for being constant", out)))
+  # `print` returns its argument.
+  capture.output(r <- print(ps))
+  expect_identical(r, ps)
+
+  # DVARS
+  s_dv <- summary(dv)
+  expect_s3_class(s_dv, "summary.IDvols_DVARS")
+  expect_identical(rownames(s_dv$measure_summary), c("D", "DVARS", "DPD", "ZD"))
+  expect_equal(s_dv$n_flagged, colSums(dv$outlier_flag))
+  expect_identical(s_dv$flagged$Dual, which(dv$outlier_flag$Dual))
+  expect_true(any(grepl("Flagged by Dual: 15 of 193 timepoints", out_dv)))
+  expect_true(any(grepl("Outliers were not flagged", capture.output(print(DVARS(Dat1, cutoff_DPD=NULL, cutoff_ZD=NULL))))))
+
+  # FD
+  s_fd <- summary(fd)
+  expect_s3_class(s_fd, "summary.IDvols_FD")
+  expect_equal(s_fd$n_flagged[["FD"]], sum(fd$outlier_flag))
+  expect_true(any(grepl("Units: +mm", out_fd)))
+})

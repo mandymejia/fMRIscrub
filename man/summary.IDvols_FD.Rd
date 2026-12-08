@@ -17,11 +17,15 @@
 
 \item{...}{further arguments passed to or from other methods.}
 
-\item{x}{Object of class \code{"IDvols_FD"}.}
+\item{x}{The summary, or the object of class \code{"IDvols_FD"}.}
 }
 \value{
-A plot of the scrubbing results
+A \code{"summary.IDvols_FD"} object: a list with the
+measure information, the number of timepoints, the minimum, quartiles and
+maximum of FD, the outlier cutoff, and the number and indices of the
+flagged timepoints.
 }
 \description{
-Summary method for class \code{"IDvols_FD"}
+Summary method for class \code{"IDvols_FD"}. To plot the results
+instead, use \code{plot}.
 }
