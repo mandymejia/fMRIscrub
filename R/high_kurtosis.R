@@ -65,10 +65,9 @@ kurt_quantile_approx <- function(n, p){
 #'  kurtosis values for each component, and the second a logical vector 
 #'  indicating whether each component has high kurtosis.
 #'
-#' @importFrom stats quantile qnorm
+#' @importFrom stats quantile rnorm
 #' @importFrom e1071 kurtosis
 #' @importFrom fMRItools is_1
-#' @importFrom MASS mvrnorm
 #' 
 #' @export
 high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE){
@@ -94,7 +93,7 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
       cut <- kurt_99_quant[m]
     } else {
       # Simulate and compute the empirical quantile if not 0.90.
-      sim <- apply(t(mvrnorm(n_sim, mu=rep(0, m), diag(m))), 2, kurtosis, type=1)
+      sim <- apply(matrix(rnorm(n_sim * m), nrow=m, ncol=n_sim), 2, kurtosis, type=1)
       cut <- quantile(sim, kurt_quantile)
     }
   } else {

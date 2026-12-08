@@ -41,7 +41,6 @@ Depends: R (>= 3.5.0)
 License: GPL-3
 Encoding: UTF-8
 Imports:
-    MASS,
     e1071,
     fMRItools (>= 0.2.2),
     pesel,

@@ -143,3 +143,13 @@ test_that("kurt_quantile is validated", {
     expect_error(high_kurtosis(X[, 1:3], kurt_quantile=kq), "`kurt_quantile` must be")
   }
 })
+
+test_that("the simulated kurtosis cutoff has the nominal rate", {
+  # For a quantile other than 0.99 and fewer than 1000 observations, the
+  #   cutoff is simulated. About 10% of Normal iid components should exceed
+  #   the 0.9 quantile.
+  set.seed(0)
+  Comps <- matrix(rnorm(200 * 3000), 200)
+  hk <- high_kurtosis(Comps, kurt_quantile=.9)
+  expect_equal(mean(hk$high), .1, tolerance=.2)
+})
