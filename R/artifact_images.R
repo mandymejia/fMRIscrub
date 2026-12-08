@@ -12,9 +12,6 @@
 #'  results.
 #' @param idx The timepoints or column indexes for which to compute artifact
 #'  images. If \code{NULL} (default), use the outlying timepoints. 
-#' @param use_dt If detrended components are available (the "U" matrix of PCA 
-#'  or "M" matrix of ICA), should they be used to compute the artifact images?
-#'  Otherwise, use the non-detrended components. Default: \code{TRUE}.
 #'
 #' @return A list of three: \code{idx}, the timepoints for which the artifact images
 #'  were computed; \code{mean}, the "mean" artifact images; and \code{top}, the
@@ -24,7 +21,7 @@
 #'
 #' @importFrom fMRItools scale_med
 #' @export
-artifact_images <- function(psx, idx=NULL, use_dt=TRUE){
+artifact_images <- function(psx, idx=NULL){
 
   # TO DO: only high-kurtosis components?
 
@@ -61,6 +58,8 @@ artifact_images <- function(psx, idx=NULL, use_dt=TRUE){
       stop("No directions. Run `pscrub` again with `get_dirs=TRUE`.")
     }
     V <- psx$ICA$S
+  } else {
+    stop("`psx` has no PCA or ICA results.")
   }
 
   stopifnot(all(idx %in% seq(nrow(U))))
@@ -79,7 +78,7 @@ artifact_images <- function(psx, idx=NULL, use_dt=TRUE){
     top = matrix(NA, n_imgs, N_)
   )
 
-  lev_imgs$mean[,const_mask] <- U[idx,,drop=FALSE] %*% t(V)
+  lev_imgs$mean[,const_mask] <- tcrossprod(U[idx,,drop=FALSE], V)
   dimnames(lev_imgs$mean) <- NULL
 
   for (ii in seq(length(idx))) {

@@ -4,7 +4,7 @@
 \alias{artifact_images}
 \title{Artifact images}
 \usage{
-artifact_images(psx, idx = NULL, use_dt = TRUE)
+artifact_images(psx, idx = NULL)
 }
 \arguments{
 \item{psx}{A \code{"IDvols_projection"} object containing projection scrubbing
@@ -12,10 +12,6 @@ results.}
 
 \item{idx}{The timepoints or column indexes for which to compute artifact
 images. If \code{NULL} (default), use the outlying timepoints.}
-
-\item{use_dt}{If detrended components are available (the "U" matrix of PCA
-or "M" matrix of ICA), should they be used to compute the artifact images?
-Otherwise, use the non-detrended components. Default: \code{TRUE}.}
 }
 \value{
 A list of three: \code{idx}, the timepoints for which the artifact images

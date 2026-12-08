@@ -493,3 +493,25 @@ test_that("leverage is the diagonal of the hat matrix", {
   expect_identical(out$flag, lev > 2 * median(lev))
   expect_named(leverage(C), "meas")
 })
+
+test_that("artifact_images works, without `use_dt`", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  X[, 5] <- 1 # a constant column, which is masked out
+  ps <- suppressWarnings(pscrub(X, "PCA", get_dirs=TRUE, comps_mean_dt=TRUE))
+  ai <- artifact_images(ps)
+  expect_named(ai, c("idx", "mean", "top"))
+  expect_identical(ai$idx, which(ps$outlier_flag))
+  expect_identical(dim(ai$mean), c(length(ai$idx), 151L))
+  expect_identical(dim(ai$top), dim(ai$mean))
+  # Masked location is NA; the others are the scores times the directions.
+  expect_true(all(is.na(ai$mean[, 5])) && all(is.na(ai$top[, 5])))
+  expect_equal(ai$mean[, -5], ps$PCA$U[ai$idx, , drop=FALSE] %*% t(ps$PCA$V))
+  top1 <- which.max(abs(ps$PCA$U[ai$idx[1], ]))
+  expect_equal(ai$top[1, -5], ps$PCA$V[, top1])
+  # Chosen timepoints
+  expect_identical(artifact_images(ps, idx=c(2, 9))$idx, c(2, 9))
+  # The argument which had no effect is gone.
+  expect_error(artifact_images(ps, use_dt=TRUE), "unused argument")
+  # Needs directions
+  expect_error(artifact_images(suppressWarnings(pscrub(X, "PCA"))), "get_dirs=TRUE")
+})
