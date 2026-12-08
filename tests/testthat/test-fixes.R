@@ -22,3 +22,10 @@ test_that("DVARS handles NULL cutoffs", {
   dvD <- DVARS(Dat1, cutoff_ZD=NULL)
   expect_identical(dvD$outlier_flag, dv$outlier_flag["DPD"])
 })
+
+test_that("DVARS stops on missing data with a clear message", {
+  X <- Dat1
+  X[3, 5] <- NA; X[10, 7] <- NaN
+  expect_error(DVARS(X), "2 column\\(s\\) with `NA` or `NaN`")
+  expect_error(DVARS(X, normalize=FALSE), "2 column\\(s\\) with `NA` or `NaN`")
+})

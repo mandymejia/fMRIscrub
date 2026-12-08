@@ -85,6 +85,12 @@ DVARS <- function(
 
   X <- as.matrix_ifti(X, verbose=verbose)
   T_ <- nrow(X); N_ <- ncol(X)
+  if (anyNA(X)) {
+    stop(
+      "`X` has ", sum(colSums(is.na(X)) > 0), " column(s) with `NA` or `NaN` ",
+      "values. DVARS does not allow missing data: remove these columns first."
+    )
+  }
 
   cutoff <- list(DVARS=cutoff_DVARS, DPD=cutoff_DPD, ZD=cutoff_ZD)
 
