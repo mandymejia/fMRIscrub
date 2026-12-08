@@ -21,7 +21,7 @@
 #' @export
 leverage <- function(Comps, are_norm=FALSE, median_cutoff=NULL){
   lev <- if (are_norm) {
-    colSums(Comps^2)
+    rowSums(Comps^2)
   } else {
     diag(hat_matrix(Comps))
   }
