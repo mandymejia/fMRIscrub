@@ -72,7 +72,8 @@
 #    }
 #  }
 #'  \item{ICA}{
-#'    If ICA was used, this will be a list with components:
+#'    If ICA with the number of components from PESEL was used (\code{"ICA"} 
+#'    or \code{"ICA_kurt"}), this will be a list with components:
 #'    \describe{
 #'      \item{S}{The \eqn{P} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}} 
 #'      \item{M}{The \eqn{T} by \eqn{Q} mixing matrix.}
@@ -82,6 +83,12 @@
 #'      \item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
 #'      \item{highkurt}{The length \code{Q} logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 #'    }
+#'  }
+#'  \item{ICA2}{
+#'    If ICA with the number of above-average variance PCs as the number of
+#'    components was used (\code{"ICA2"} or \code{"ICA2_kurt"}), this will
+#'    be a list like \code{ICA}. The two are computed separately, because the
+#'    components of an ICA depend on how many are estimated.
 #'  }
 #' }
 #'
@@ -157,7 +164,8 @@ pscrub_multi = function(
     mask = rep(1, V0_),
     PCA = NULL,
     #fusedPCA = NULL,
-    ICA = NULL
+    ICA = NULL,
+    ICA2 = NULL
   )
 
   out$mask[X_NA_mask] <- -1
@@ -422,38 +430,52 @@ pscrub_multi = function(
 
   # Compute ICA
   if ("ICA" %in% base_projection) {
-    maxK_ICA <- max(as.numeric(list(
-      ICA = out$PCA$nPCs_PESEL,
-      ICA_kurt = out$PCA$nPCs_PESEL,
-      ICA2 = out$PCA$nPCs_avgvar,
-      ICA2_kurt = out$PCA$nPCs_avgvar
-    )[projection[grepl("ICA", projection)]]))
-
-    if (verbose) { cat("Computing ICA.\n" ) }
     if (!requireNamespace("fastICA", quietly = TRUE)) {
       stop("Package \"fastICA\" needed to compute the ICA. Please install it.", call. = FALSE)
     }
-    out$ICA <- with_seed(
-      seed, fastICA::fastICA(t(X), maxK_ICA, method=ICA_method)
-    )[c("S", "A")]
-    names(out$ICA)[names(out$ICA)=="A"] <- "M"
-    out$ICA$M <- t(out$ICA$M)
 
-    # Issue due to rank. Does this still happen w/ fastICA?
-    if (ncol(out$ICA$M) < maxK_ICA) {
-      cat("Rank issue with ICA: adding constant zero columns.\n")
-      K_missing <- maxK_ICA - ncol(out$ICA$M)
-      out$ICA$M <- cbind(out$ICA$M, matrix(0, nrow=nrow(out$ICA$M), ncol=K_missing))
-      out$ICA$S <- cbind(out$ICA$S, matrix(0, nrow=nrow(out$ICA$S), ncol=K_missing))
+    # Independent components are not nested or ordered: the first few ICs of a
+    #   higher-order ICA are not the ICs of a lower-order ICA. So compute a
+    #   separate ICA for each number of components: `out$ICA` with the number
+    #   from PESEL, and `out$ICA2` with the number of above-average variance PCs.
+    do_ICA <- c(
+      ICA = any(c("ICA", "ICA_kurt") %in% projection),
+      ICA2 = any(c("ICA2", "ICA2_kurt") %in% projection)
+    )
+    nICs <- c(ICA = out$PCA$nPCs_PESEL, ICA2 = out$PCA$nPCs_avgvar)
+    for (ICA_ii in names(do_ICA)[do_ICA]) {
+      nICs_ii <- nICs[[ICA_ii]]
+      # Do not repeat the ICA if both would have the same number of components.
+      if (ICA_ii == "ICA2" && do_ICA[["ICA"]] && nICs_ii == nICs[["ICA"]]) {
+        out$ICA2 <- out$ICA
+        next
+      }
+
+      if (verbose) { cat("Computing ICA with", nICs_ii, "components.\n" ) }
+      ICA_ii_out <- with_seed(
+        seed, fastICA::fastICA(t(X), nICs_ii, method=ICA_method)
+      )[c("S", "A")]
+      names(ICA_ii_out)[names(ICA_ii_out)=="A"] <- "M"
+      ICA_ii_out$M <- t(ICA_ii_out$M)
+
+      # Issue due to rank. Does this still happen w/ fastICA?
+      if (ncol(ICA_ii_out$M) < nICs_ii) {
+        cat("Rank issue with ICA: adding constant zero columns.\n")
+        K_missing <- nICs_ii - ncol(ICA_ii_out$M)
+        ICA_ii_out$M <- cbind(ICA_ii_out$M, matrix(0, nrow=nrow(ICA_ii_out$M), ncol=K_missing))
+        ICA_ii_out$S <- cbind(ICA_ii_out$S, matrix(0, nrow=nrow(ICA_ii_out$S), ncol=K_missing))
+      }
+
+      if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
+        ICA_ii_out[c("kurt", "highkurt")] <- high_kurtosis(
+          ICA_ii_out$M, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+        )
+      }
+
+      if(!get_dirs){ ICA_ii_out$S <- NULL }
+      out[[ICA_ii]] <- ICA_ii_out
     }
-
-    if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
-      out$ICA[c("kurt", "highkurt")] <- high_kurtosis(
-        out$ICA$M, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
-      )
-    }
-
-    if(!get_dirs){ out$ICA$S <- NULL }
+    rm(ICA_ii_out)
   }
 
   if (comps_dt) {
@@ -465,19 +487,15 @@ pscrub_multi = function(
         out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
       )
     }
-    # if (!is.null(out$fusedPCA$U)) { 
-    #   out$fusedPCA$U_dt <- apply(
-    #     out$fusedPCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
-    #   )
-    #   out$fusedPCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$fusedPCA$U_dt, kurt_quantile=kurt_quantile, seed=seed)
-    # }
-    if (!is.null(out$ICA$M)) { 
-      out$ICA$M_dt <- apply(
-        out$ICA$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
-      )
-      out$ICA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
-        out$ICA$M_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
-      )
+    for (ICA_ii in c("ICA", "ICA2")) {
+      if (!is.null(out[[ICA_ii]]$M)) { 
+        out[[ICA_ii]]$M_dt <- apply(
+          out[[ICA_ii]]$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
+        )
+        out[[ICA_ii]][c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
+          out[[ICA_ii]]$M_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+        )
+      }
     }
   }
 
@@ -491,7 +509,9 @@ pscrub_multi = function(
 
   for (ii in seq(length(projection))) {
     proj_ii <- projection[ii]
-    base_ii <- gsub("2", "", gsub("_kurt", "", proj_ii))
+    # The entry of `out` with the components: "PCA", "ICA", or "ICA2".
+    base_ii <- gsub("_kurt", "", proj_ii)
+    if (grepl("PCA", base_ii)) { base_ii <- "PCA" }
     scores_ii <- paste0(
       ifelse(grepl("ICA", proj_ii), "M", "U"), 
       ifelse(!isFALSE(comps_dt), "_dt", "")

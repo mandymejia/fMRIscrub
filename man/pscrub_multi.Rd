@@ -164,7 +164,8 @@ If PCA was not used, all entries except \code{nPCs_PESEL} and/or \code{nPCs_avgv
 method(s) was used to select the number of PCs.
 }
 \item{ICA}{
-If ICA was used, this will be a list with components:
+If ICA with the number of components from PESEL was used (\code{"ICA"}
+or \code{"ICA_kurt"}), this will be a list with components:
 \describe{
 \item{S}{The \eqn{P} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}}
 \item{M}{The \eqn{T} by \eqn{Q} mixing matrix.}
@@ -174,6 +175,12 @@ If ICA was used, this will be a list with components:
 \item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
 \item{highkurt}{The length \code{Q} logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 }
+}
+\item{ICA2}{
+If ICA with the number of above-average variance PCs as the number of
+components was used (\code{"ICA2"} or \code{"ICA2_kurt"}), this will
+be a list like \code{ICA}. The two are computed separately, because the
+components of an ICA depend on how many are estimated.
 }
 }
 }

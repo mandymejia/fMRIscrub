@@ -323,3 +323,29 @@ test_that("kurtosis-based projections select at least one component", {
     }
   }
 })
+
+test_that("each projection in pscrub_multi matches pscrub alone", {
+  skip_if_not_installed("fastICA")
+  # A piece of `Dat1` for which the two numbers of components differ.
+  X <- Dat1[, seq(800, 1400)]
+  X <- X[, apply(X, 2, function(x) max(x) > min(x))]
+  psm <- pscrub_multi(X, "all")
+  expect_false(psm$PCA$nPCs_PESEL == psm$PCA$nPCs_avgvar)
+  expect_identical(ncol(psm$ICA$M), as.integer(psm$PCA$nPCs_PESEL))
+  expect_identical(ncol(psm$ICA2$M), as.integer(psm$PCA$nPCs_avgvar))
+  for (proj in c("PCA", "ICA")) { for (PESEL in c(TRUE, FALSE)) { for (kq in c(0, .99)) {
+    ps <- pscrub(X, proj, PESEL=PESEL, kurt_quantile=kq)
+    name <- projection_name(proj, PESEL, kq)
+    expect_identical(ps$measure_info[["name"]], name)
+    expect_equal(ps$measure, psm$measure[[name]], tolerance=1e-12)
+    expect_identical(ps$outlier_flag, psm$outlier_flag[[name]])
+    if (proj == "ICA") { expect_identical(ps$ICA$M, psm[[ifelse(PESEL, "ICA", "ICA2")]]$M) }
+  } } }
+  # With `get_dirs`, each has its own source signals.
+  psm <- pscrub_multi(X, c("ICA", "ICA2"), get_dirs=TRUE)
+  expect_identical(dim(psm$ICA$S), c(ncol(X), ncol(psm$ICA$M)))
+  expect_identical(dim(psm$ICA2$S), c(ncol(X), ncol(psm$ICA2$M)))
+  ps2 <- pscrub(X, "ICA", PESEL=FALSE, kurt_quantile=0, get_dirs=TRUE)
+  expect_null(ps2$ICA2)
+  expect_identical(ps2$ICA$S, psm$ICA2$S)
+})
