@@ -233,3 +233,16 @@ test_that("a missing intercept in `nuisance` is detected", {
   expect_silent(pscrub(scale(X, scale=FALSE), "PCA", nuisance=nuis))
   expect_silent(pscrub(X, "PCA", nuisance=cbind(1, nuis)))
 })
+
+test_that("PESEL estimates of zero or one component are raised to two", {
+  set.seed(0)
+  # Pure noise: PESEL estimates no components.
+  X0 <- matrix(rnorm(40*300), 40)
+  expect_warning(ps0 <- pscrub(X0, "PCA", kurt_quantile=0), "no components. Using two")
+  expect_identical(dim(ps0$PCA$U), c(40L, 2L))
+  expect_equal(sum(ps0$measure), 2) # Leverage sums to the number of components.
+  # One strong component
+  X1 <- X0 + .5 * tcrossprod(rnorm(40), rnorm(300))
+  expect_warning(ps1 <- pscrub(X1, "PCA", kurt_quantile=0), "only one component. Using two")
+  expect_identical(dim(ps1$PCA$U), c(40L, 2L))
+})

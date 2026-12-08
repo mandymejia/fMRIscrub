@@ -275,8 +275,12 @@ pscrub_multi = function(
     nPCs_PESEL <- with_seed(seed, pesel::pesel(
       t(X), npc.max=ceiling(T_/2), method="homogenous"
     )$nPCs)
-    if (nPCs_PESEL == 1) {
-      warning("PESEL estimates that there is only one component. Using two.")
+    if (nPCs_PESEL < 2) {
+      warning(
+        "PESEL estimates that there ", 
+        ifelse(nPCs_PESEL == 1, "is only one component", "are no components"),
+        ". Using two.\n"
+      )
       nPCs_PESEL <- 2
     }
     maxK_PCA <- max(maxK_PCA, nPCs_PESEL)
