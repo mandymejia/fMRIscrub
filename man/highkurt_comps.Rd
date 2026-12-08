@@ -4,21 +4,22 @@
 \alias{highkurt_comps}
 \title{Which of the first components have high kurtosis?}
 \usage{
-highkurt_comps(kurt, highkurt, n)
+highkurt_comps(kurt, highkurt, n, min_1 = FALSE)
 }
 \arguments{
 \item{kurt, highkurt}{The kurtosis of each component, and whether it is high:
 the two entries returned by \code{\link{high_kurtosis}}.}
 
 \item{n}{Only consider the first \code{n} components.}
+
+\item{min_1}{If none of the first \code{n} components has high kurtosis,
+select the one with the highest kurtosis? Default: \code{FALSE} (select
+none).}
 }
 \value{
-The indices of the selected components. Empty only if none of
-the first \code{n} components has a finite kurtosis value.
+The indices of the selected components. Can be empty.
 }
 \description{
 Get the indices of the high-kurtosis components among the first \code{n}.
-If none of them has high kurtosis, use the one with the highest kurtosis,
-so that at least one component is selected.
 }
 \keyword{internal}

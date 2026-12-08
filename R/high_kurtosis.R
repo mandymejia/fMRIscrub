@@ -8,7 +8,7 @@
 #'  \itemize{
 #'    \item{\eqn{n < 1000} and the 0.99 quantile: a value precomputed from 100,000 simulations for each length is used.}
 #'    \item{\eqn{n < 1000} and any other quantile: it is estimated by a new simulation with \code{n_sim} draws.}
-#'    \item{\eqn{n \geq 1000}: the quantile of a Normal distribution with mean zero and the theoretical variance of kurtosis for Normal data is used. Because the sampling distribution of kurtosis is right-skewed, this is lower than the true quantile: at the 0.99 quantile the cutoff drops from 0.403 at \eqn{n=999} to 0.360 at \eqn{n=1000}, and about 1.4\% to 1.8\% of Normal components exceed it, rather than 1\%.}
+#'    \item{\eqn{n \geq 1000}: the quantile of a Normal distribution with mean zero and the theoretical variance of kurtosis for Normal data is used. Because the sampling distribution of kurtosis is right-skewed, this is lower than the true quantile: at the 0.99 quantile the cutoff drops from 0.403 at \eqn{n=999} to 0.360 at \eqn{n=1000}, and about 1.4 to 1.8 percent of Normal components exceed it, rather than 1 percent.}
 #'  }
 #' 
 #'  Kurtosis is the excess kurtosis \eqn{m_4 / m_2^2 - 3}, where \eqn{m_k} is

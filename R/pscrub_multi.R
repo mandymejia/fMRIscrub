@@ -24,8 +24,9 @@
 #' 
 #'  where \eqn{k} is the number of components determined by PESEL, and \eqn{k2}
 #'  is the number of principal components with above-average variance. If none
-#'  of the components has high kurtosis, the one with the highest kurtosis is
-#'  used.
+#'  of the components has high kurtosis, no observations are flagged: leverage
+#'  is zero and the cutoff is \code{NA}. The exception is PCA without 
+#'  component detrending, which then uses the PC with the highest kurtosis.
 #'  
 #'  Use \code{"all"} to use all projection methods. Default: \code{"ICA_kurt"}.
 #' @return A \code{"IDvols_projection_multi"} object, i.e. a list with components
@@ -485,7 +486,7 @@ pscrub_multi = function(
 
       if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
         ICA_ii_out[c("kurt", "highkurt")] <- high_kurtosis(
-          ICA_ii_out$M, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+          ICA_ii_out$M, kurt_quantile=kurt_quantile, seed=seed
         )
       }
 
@@ -503,7 +504,7 @@ pscrub_multi = function(
         rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
       out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
-        out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+        out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed
       )
     }
     for (ICA_ii in c("ICA", "ICA2")) {
@@ -512,7 +513,7 @@ pscrub_multi = function(
           out[[ICA_ii]]$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
         )
         out[[ICA_ii]][c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
-          out[[ICA_ii]]$M_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+          out[[ICA_ii]]$M_dt, kurt_quantile=kurt_quantile, seed=seed
         )
       }
     }
@@ -540,16 +541,19 @@ pscrub_multi = function(
     # Make projection.
     nComps_ii <- ifelse(grepl("2", proj_ii), out$PCA$nPCs_avgvar, out$PCA$nPCs_PESEL)
     if (grepl("kurt", proj_ii)) {
+      # If no component has high kurtosis: PCA without component detrending
+      #   uses the PC with the highest kurtosis. Otherwise, none is used.
       Comps_ii <- highkurt_comps(
         out[[base_ii]][[paste0("kurt", ifelse(comps_dt, "_dt", ""))]],
-        out[[base_ii]][[highkurt_ii]], nComps_ii
+        out[[base_ii]][[highkurt_ii]], nComps_ii,
+        min_1 = (base_ii == "PCA") && !comps_dt
       )
     } else {
       Comps_ii <- seq(nComps_ii)
     }
 
     if (grepl("kurt", proj_ii) && length(Comps_ii) < 1) {
-      # No components with a kurtosis value (all were constant): no outliers!
+      # No high-kurtosis components: no outliers!
       result_ii <- list(
         meas = rep(0, T_), 
         cut = NA, 

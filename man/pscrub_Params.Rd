@@ -86,8 +86,12 @@ components regardless of kurtosis value. Must be at least 0 and less than 1.
 We model each component as a length \eqn{T} vector of Normal iid random variables,
 for which the distribution of kurtosis values can be approximated. The
 quantile is estimated based on this distribution: see
-\code{\link{high_kurtosis}}. If no component has kurtosis above the
-quantile, the component with the highest kurtosis is used.}
+\code{\link{high_kurtosis}}.
+
+If no component has kurtosis above the quantile, no observations are
+flagged: leverage is zero for every observation and the cutoff is
+\code{NA}. The exception is the PCA projection without component
+detrending, which then uses the PC with the highest kurtosis.}
 
 \item{get_dirs}{Should the projection directions be returned? This is the
 \eqn{V} matrix in PCA and \eqn{S} matrix in ICA. The default is \code{FALSE}

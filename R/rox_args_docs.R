@@ -78,8 +78,12 @@
 #'  We model each component as a length \eqn{T} vector of Normal iid random variables, 
 #'  for which the distribution of kurtosis values can be approximated. The
 #'  quantile is estimated based on this distribution: see 
-#'  \code{\link{high_kurtosis}}. If no component has kurtosis above the 
-#'  quantile, the component with the highest kurtosis is used.
+#'  \code{\link{high_kurtosis}}. 
+#' 
+#'  If no component has kurtosis above the quantile, no observations are 
+#'  flagged: leverage is zero for every observation and the cutoff is 
+#'  \code{NA}. The exception is the PCA projection without component 
+#'  detrending, which then uses the PC with the highest kurtosis.
 # @param fusedPCA_kwargs Arguments to \code{\link{fusedPCA}} in list form. Valid
 #  entries are:
 #  

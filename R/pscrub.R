@@ -39,9 +39,9 @@
 #'  it estimates fewer than two components, two are used, with a warning.
 #' @return A \code{"IDvols_projection"} object, i.e. a list with components
 #' \describe{
-#'  \item{measure}{A length \eqn{T} numeric vector of leverage values.}
+#'  \item{measure}{A length \eqn{T} numeric vector of leverage values. All zero if components were to be selected by kurtosis and none had high kurtosis (see \code{kurt_quantile}).}
 #'  \item{measure_info}{A named character vector describing the measure: \code{name} (e.g. \code{"ICA_kurt"}; a \code{2} is added to the projection if \code{PESEL} is \code{FALSE}, and \code{_kurt} if \code{kurt_quantile} is not 0), \code{type} (\code{"Leverage"}), \code{projection}, \code{PESEL}, \code{kurt} (were the components selected by kurtosis?), \code{comps_mean_dt}, and \code{comps_var_dt}.}
-#'  \item{outlier_cutoff}{The numeric outlier cutoff value (\code{cutoff} times the median leverage). Omitted if \code{get_outliers} is \code{FALSE}.}
+#'  \item{outlier_cutoff}{The numeric outlier cutoff value (\code{cutoff} times the median leverage), or \code{NA} if no component had high kurtosis. Omitted if \code{get_outliers} is \code{FALSE}.}
 #'  \item{outlier_flag}{A length \eqn{T} logical vector where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence. Omitted if \code{get_outliers} is \code{FALSE}.}
 #'  \item{mask}{
 #'    A length \eqn{V} numeric vector corresponding to the data locations (columns) in \code{X}. Each value indicates whether the location was masked:
@@ -69,8 +69,7 @@
 #'    are for the first \eqn{Q} of them.
 #' 
 #'    If the components were detrended, the detrended ones are used to select
-#'    components by kurtosis and to compute leverage. If none of the \eqn{Q} 
-#'    components has high kurtosis, the one with the highest kurtosis is used.
+#'    components by kurtosis and to compute leverage. 
 #' 
 #'    The sign of each PC is arbitrary.
 #'  }

@@ -2,10 +2,6 @@
 
 Changes to results:
 
-* `pscrub()`: if no component has high kurtosis, the component with the 
-  highest kurtosis is now always used. Before, this was only so for PCA 
-  without component detrending; ICA, and PCA with component detrending, 
-  flagged nothing. Such data now have volumes flagged.
 * `pscrub()`: columns with a median absolute deviation of zero are masked out
   with a warning (`mask` value -2), instead of causing an error.
 * `pscrub()`: if PESEL estimates no components, two are used, as when it 

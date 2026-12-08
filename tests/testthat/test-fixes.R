@@ -301,29 +301,43 @@ test_that("columns with a MAD of zero are masked out", {
   expect_true(all(psn$mask == 1))
 })
 
-test_that("kurtosis-based projections select at least one component", {
+test_that("no high-kurtosis components: nothing is flagged, except by PCA", {
   expect_identical(highkurt_comps(c(.1, 2, .3, 5), c(FALSE, TRUE, FALSE, TRUE), 4), c(2L, 4L))
-  # None is high among the first three: use the one with the highest kurtosis.
-  expect_identical(highkurt_comps(c(.1, .2, .3, 5), c(FALSE, FALSE, FALSE, TRUE), 3), 3L)
-  expect_identical(highkurt_comps(c(-Inf, -Inf), c(FALSE, FALSE), 2), integer(0))
+  # None is high among the first three.
+  expect_identical(highkurt_comps(c(.1, .2, .3, 5), c(FALSE, FALSE, FALSE, TRUE), 3), integer(0))
+  expect_identical(highkurt_comps(c(.1, .2, .3, 5), c(FALSE, FALSE, FALSE, TRUE), 3, min_1=TRUE), 3L)
+  expect_identical(highkurt_comps(c(-Inf, -Inf), c(FALSE, FALSE), 2, min_1=TRUE), integer(0))
 
   # Normal data with low-rank structure and no outliers: no component has high
-  #   kurtosis at the 0.999999 quantile, so the one with the highest is used.
+  #   kurtosis at the 0.999999 quantile.
   set.seed(0)
   X <- matrix(rnorm(60*400), 60) + matrix(rnorm(60*4), 60) %*% matrix(rnorm(4*400, sd=2), 4)
-  for (proj in c("PCA", if (requireNamespace("fastICA", quietly=TRUE)) "ICA")) {
-    for (dt in c(FALSE, TRUE)) {
-      ps <- pscrub(X, proj, kurt_quantile=.999999, comps_mean_dt=dt)
-      sub <- ps[[proj]]
-      kurt <- if (dt) sub$kurt_dt else sub$kurt
-      highkurt <- if (dt) sub$highkurt_dt else sub$highkurt
-      scores <- sub[[paste0(ifelse(proj=="PCA", "U", "M"), ifelse(dt, "_dt", ""))]]
-      expect_identical(which(highkurt), which.max(kurt))
-      # Leverage is that of the single component selected, so it sums to one.
-      expect_equal(ps$measure, leverage(scores[, which.max(kurt), drop=FALSE])$meas)
-      expect_equal(sum(ps$measure), 1)
-      expect_false(is.na(ps$outlier_cutoff))
-    }
+  no_flags <- function(ps){
+    expect_identical(ps$measure, rep(0, 60))
+    expect_true(is.na(ps$outlier_cutoff))
+    expect_false(any(ps$outlier_flag))
+  }
+  # ICA, and anything with component detrending: nothing is flagged.
+  if (requireNamespace("fastICA", quietly=TRUE)) {
+    ps <- pscrub(X, "ICA", kurt_quantile=.999999)
+    expect_false(any(ps$ICA$highkurt))
+    no_flags(ps)
+    ps <- pscrub(X, "ICA", kurt_quantile=.999999, comps_mean_dt=TRUE)
+    expect_false(any(ps$ICA$highkurt_dt))
+    no_flags(ps)
+  }
+  ps <- pscrub(X, "PCA", kurt_quantile=.999999, comps_mean_dt=TRUE)
+  expect_false(any(ps$PCA$highkurt_dt))
+  no_flags(ps)
+  # PCA without component detrending: the PC with the highest kurtosis is used.
+  ps <- pscrub(X, "PCA", kurt_quantile=.999999)
+  expect_identical(which(ps$PCA$highkurt), which.max(ps$PCA$kurt))
+  expect_equal(ps$measure, leverage(ps$PCA$U[, which.max(ps$PCA$kurt), drop=FALSE])$meas)
+  expect_equal(sum(ps$measure), 1)
+  # The summary and plot handle a result with nothing flagged.
+  if (requireNamespace("fastICA", quietly=TRUE)) {
+    ps <- pscrub(X, "ICA", kurt_quantile=.999999)
+    expect_true(any(grepl("0 of 60 timepoints", capture.output(print(ps)))))
   }
 })
 
