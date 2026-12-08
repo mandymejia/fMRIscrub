@@ -1,3 +1,45 @@
+#' Approximate quantile of the sampling distribution of kurtosis
+#' 
+#' Approximates a quantile of the sampling distribution of excess kurtosis
+#'  for \eqn{n} iid Normal observations, where kurtosis is the "type 1"
+#'  estimate, \eqn{m_4 / m_2^2 - 3}, as computed by
+#'  \code{e1071::kurtosis(x, type=1)}.
+#' 
+#' The Anscombe-Glynn transformation maps this kurtosis estimate to a variable
+#'  which is close to standard Normal for \eqn{n \geq 20}. Here, the
+#'  transformation is inverted at the Normal quantile. This accounts for the
+#'  exact mean and variance of the estimate, and for the right skew of its
+#'  sampling distribution.
+#' 
+#' @param n The number of observations.
+#' @param p The quantile, between 0 and 1.
+#' 
+#' @return The approximate quantile of the kurtosis.
+#' 
+#' @section References:
+#'  \itemize{
+#'    \item{Anscombe, F. J. & Glynn, W. J. Distribution of the kurtosis statistic b2 for normal samples. Biometrika 70, 227-234 (1983).}
+#' }
+#' 
+#' @importFrom stats qnorm
+#' @keywords internal
+kurt_quantile_approx <- function(n, p){
+  # Mean and variance of b2 = m4 / m2^2.
+  b2_mean <- 3 * (n-1) / (n+1)
+  b2_var <- 24 * n * (n-2) * (n-3) / ((n+1)^2 * (n+3) * (n+5))
+  # Skewness of b2.
+  b2_skew <- 6 * (n^2 - 5*n + 2) / ((n+7) * (n+9)) * 
+    sqrt(6 * (n+3) * (n+5) / (n * (n-2) * (n-3)))
+  A <- 6 + 8 / b2_skew * (2 / b2_skew + sqrt(1 + 4 / b2_skew^2))
+  # The transformation is
+  #   z = (1 - 2/(9A) - ((1 - 2/A) / (1 + x*sqrt(2/(A-4))))^(1/3)) / sqrt(2/(9A))
+  #   where x is the standardized b2. Solve for x at z = qnorm(p).
+  cube_root <- 1 - 2/(9*A) - qnorm(p) * sqrt(2/(9*A))
+  x <- ((1 - 2/A) / cube_root^3 - 1) / sqrt(2/(A-4))
+  # Excess kurtosis.
+  b2_mean + x * sqrt(b2_var) - 3
+}
+
 #' Which components have high kurtosis?
 #'
 #' The kurtosis cutoff is a high quantile (default 0.99) of the sampling distribution
@@ -36,7 +78,7 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
   kurt <- apply(Comps, 2, kurtosis, type=1)
 
   # Determine the quantile cutoff.
-  if(m < 1000){
+  if(m <= length(kurt_99_quant)){
     if(kurt_quantile == .99){
       # Use precomputed empirical 0.99 quantile.
       cut <- kurt_99_quant[m]
@@ -46,8 +88,8 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
       cut <- quantile(sim, kurt_quantile)
     }
   } else {
-    # Use theoretical quantile.
-    cut <- qnorm(kurt_quantile) * sqrt( (24*m*(m-1)^2) / ((m-3)*(m-2)*(m+3)*(m+5)) )
+    # Use the approximate theoretical quantile.
+    cut <- kurt_quantile_approx(m, kurt_quantile)
   }
 
   # Constant components will have NaN kurtosis.

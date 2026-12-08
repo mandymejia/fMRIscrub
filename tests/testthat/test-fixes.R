@@ -111,3 +111,20 @@ test_that("the caller's RNG state is restored", {
   set.seed(7); ps2 <- pscrub(X, "ICA")
   expect_identical(ps1, ps2)
 })
+
+test_that("the kurtosis cutoff for long components is accurate", {
+  # Agrees with the precomputed empirical 0.99 quantiles (100,000 simulations).
+  n <- seq(500, 1000)
+  expect_lt(max(abs(kurt_quantile_approx(n, .99) - kurt_99_quant[n])), 0.01)
+  # No jump where the precomputed values end.
+  expect_lt(abs(kurt_quantile_approx(1001, .99) - kurt_99_quant[1000]), 0.005)
+  # Decreases with n, and increases with the quantile.
+  expect_true(all(diff(kurt_quantile_approx(seq(1001, 5000), .99)) < 0))
+  expect_true(all(diff(kurt_quantile_approx(2000, c(.5, .9, .95, .99, .999))) > 0))
+  # The proportion of Normal iid components above the cutoff is the nominal 1%.
+  set.seed(0)
+  #   (With the previous cutoff it was about 1.5%.)
+  Comps <- matrix(rnorm(1200 * 10000), 1200)
+  hk <- high_kurtosis(Comps, kurt_quantile=.99)
+  expect_equal(mean(hk$high), .01, tolerance=.3)
+})
