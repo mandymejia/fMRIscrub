@@ -555,3 +555,20 @@ test_that("the legend is shown when there are two measures", {
   expect_identical(legend_pos(plot(DVARS(Dat1, cutoff_DPD=NULL))), "none")
   expect_identical(legend_pos(plot(pscrub(Dat1[seq(70), seq(800, 950)], "PCA"))), "none")
 })
+
+test_that("plot dispatches for pscrub_multi results", {
+  skip_if_not_installed("ggplot2"); skip_if_not_installed("cowplot")
+  X <- Dat1[seq(70), seq(800, 950)]
+  psm <- pscrub_multi(X, c("PCA", "PCA_kurt"))
+  expect_s3_class(psm, "IDvols_projection_multi")
+  p <- plot(psm)
+  expect_s3_class(p, "ggplot")
+  expect_silent(b <- ggplot2::ggplot_build(p))
+  # One point per timepoint and measure, and one cutoff line per measure.
+  n_pts <- sum(vapply(b$data, function(d) if ("shape" %in% names(d)) nrow(d) else 0L, 0L))
+  n_cut <- sum(vapply(b$data, function(d) if ("yintercept" %in% names(d)) nrow(d) else 0L, 0L))
+  expect_equal(n_pts, 140)
+  expect_equal(n_cut, 2)
+  expect_identical(p$theme$legend.position, "right")
+  expect_identical(plot(pscrub_multi(X, "PCA"))$theme$legend.position, "none")
+})

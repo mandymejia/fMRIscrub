@@ -390,16 +390,17 @@ plot.IDvols_FD <- function(x, title=NULL, ...) {
 #'
 #' @return A ggplot
 #'
-# @method plot IDvols_projection_multi
+#' @method plot IDvols_projection_multi
+#' @export
 #' @keywords internal
 plot.IDvols_projection_multi <- function(x, title=NULL, ...){
   gg_args <- list(...)
-  
-  if ("legend.position" %in% names(gg_args)) {
-    plt <- IDvols_plot(x$measure, x$outlier_cutoff, ...)
-  } else {
-    plt <- IDvols_plot(x$measure, x$outlier_cutoff, legend.position="none", ...)
+
+  # The legend is shown by default if there is more than one measure.
+  if (!("legend.position" %in% names(gg_args))) { 
+    gg_args$legend.position <- ifelse(ncol(x$measure) > 1, "right", "none")
   }
+  plt <- do.call(IDvols_plot, c(list(x$measure, x$outlier_cutoff), gg_args))
 
   # Add title.
   if(!is.null(title)){

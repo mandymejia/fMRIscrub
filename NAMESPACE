@@ -3,6 +3,7 @@
 S3method(plot,IDvols_DVARS)
 S3method(plot,IDvols_FD)
 S3method(plot,IDvols_projection)
+S3method(plot,IDvols_projection_multi)
 S3method(print,IDvols_DVARS)
 S3method(print,IDvols_FD)
 S3method(print,IDvols_projection)
