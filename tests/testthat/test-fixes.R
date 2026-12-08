@@ -68,3 +68,20 @@ test_that("FD validates its arguments", {
   expect_error(FD(rp, TR_for_resp_filt=2), "less than 1.16 s")
   expect_length(FD(rp, TR_for_resp_filt=.72)$measure, 100)
 })
+
+test_that("flags2spikes handles no flags, and checks logical flags", {
+  # No flags: no warnings, and a matrix with no columns.
+  expect_silent(s0 <- flags2spikes(rep(FALSE, 10), 10))
+  expect_identical(dim(s0), c(10L, 0L))
+  expect_silent(s0 <- flags2spikes(integer(0), 10))
+  expect_identical(dim(s0), c(10L, 0L))
+  # Flags: one column each, with a single one at the flag.
+  s <- flags2spikes(c(3, 7), 10)
+  expect_identical(dim(s), c(10L, 2L))
+  expect_equal(which(s == 1, arr.ind=TRUE)[, "row"], c(3, 7), ignore_attr=TRUE)
+  expect_equal(colSums(s), c(1, 1))
+  expect_identical(flags2spikes(seq(10) %in% c(3, 7), 10), s)
+  # Logical flags of the wrong length
+  expect_error(flags2spikes(c(TRUE, FALSE, TRUE), 10), "length `n_time`")
+  expect_error(flags2spikes(11, 10))
+})

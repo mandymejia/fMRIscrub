@@ -13,11 +13,21 @@
 #' @return A numeric matrix of ones and zeroes. The number of rows will be
 #'  \code{n_time} and the number of columns will be the number of flags. Each 
 #'  column will have a \code{1} at the flag index, and \code{0} elsewhere.
+#' @importFrom fMRItools is_posNum
 #' @export
 flags2spikes <- function(flags, n_time){
   stopifnot(is_posNum(n_time) && n_time==round(n_time))
-  if (is.logical(flags)) { flags <- which(flags) }
+  if (is.logical(flags)) {
+    if (length(flags) != n_time) {
+      stop("If `flags` is logical, it must have length `n_time`.")
+    }
+    if (anyNA(flags)) { stop("`flags` must not have `NA` values.") }
+    flags <- which(flags)
+  }
   stopifnot(is.numeric(flags))
+  if (anyNA(flags)) { stop("`flags` must not have `NA` values.") }
+  # No flags: return a matrix with no columns.
+  if (length(flags) < 1) { return(matrix(0, nrow=n_time, ncol=0)) }
   stopifnot(all(flags == round(flags)))
   stopifnot(min(flags) >= 1 && max(flags) <= n_time)
 
