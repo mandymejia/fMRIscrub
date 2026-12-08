@@ -146,6 +146,17 @@ DVARS <- function(
   # compute D/DVARS
   # `A` is the mean square of each volume; only its mean is needed.
   # `D` is the mean square of each half difference between volumes.
+  #
+  # For reference, the original computation, on the whole (normalized) `X`.
+  #   The code below gives the same `D`, and `A_mean == mean(A)`, but works on
+  #   blocks of columns so that these full-size matrices are not made.
+  #
+  # A_3D <- X^2
+  # Diff <- X[2:T_,] - X[1:(T_-1),]
+  # D_3D <- (Diff^2)/4
+  # A <- apply(A_3D, 1, mean)
+  # D <- apply(D_3D, 1, mean)
+  #
   A_sum <- 0; D_sum <- numeric(T_ - 1)
   for (cc in col_blocks(cols)) {
     Xcc <- X[, cc, drop=FALSE]
