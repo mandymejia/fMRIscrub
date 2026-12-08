@@ -220,3 +220,16 @@ test_that("the leverage cutoff need not be a whole number", {
   expect_error(pscrub(X, "PCA", cutoff=0), "`cutoff`")
   expect_error(pscrub(X, "PCA", cutoff=-1), "`cutoff`")
 })
+
+test_that("a missing intercept in `nuisance` is detected", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  nuis <- fMRItools::dct_bases(nrow(X), 2)
+  # Not centered at all
+  expect_warning(pscrub(X, "PCA", nuisance=nuis), "151 data column\\(s\\) \\(out of 151\\) are not centered")
+  # Only one column centered: still warns. (Before, this was silent.)
+  X1c <- X; X1c[,1] <- X1c[,1] - mean(X1c[,1])
+  expect_warning(pscrub(X1c, "PCA", nuisance=nuis), "150 data column\\(s\\) \\(out of 151\\) are not centered")
+  # All centered, or an intercept: no warning.
+  expect_silent(pscrub(scale(X, scale=FALSE), "PCA", nuisance=nuis))
+  expect_silent(pscrub(X, "PCA", nuisance=cbind(1, nuis)))
+})

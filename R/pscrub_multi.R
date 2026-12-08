@@ -203,8 +203,14 @@ pscrub_multi = function(
     nuisance <- validate_design_mat(nuisance, T_)
     design_const_mask <- apply(nuisance, 2, fMRItools::is_constant)
     if (!any(design_const_mask)) {
-      if (!any(abs(apply(X, 2, mean)) < 1e-8)) {
-        warning("No intercept detected in `design`, yet the data are not centered.")
+      # Without an intercept, every column should be centered already.
+      X_scale <- max(abs(range(X)))
+      n_uncentered <- sum(abs(colMeans(X)) > 1e-8 * X_scale)
+      if (n_uncentered > 0) {
+        warning(
+          "No intercept detected in `nuisance`, yet ", n_uncentered, 
+          " data column(s) (out of ", ncol(X), ") are not centered.\n"
+        )
       }
     }
   }
