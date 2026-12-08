@@ -109,7 +109,7 @@ positive number. Default: \code{4}.}
 \item{seed}{Set a seed right before each step which uses random numbers?
 These are the ICA (\code{fastICA::fastICA}), and the simulation of the
 kurtosis cutoff if \code{kurt_quantile} is not \code{0.99} and
-\eqn{T \leq 1000}. If \code{NULL}, do not set a seed. If numeric
+\eqn{T < 1000}. If \code{NULL}, do not set a seed. If numeric
 (default: \code{0}), will use as the seed. (The robust regressions for
 \code{comps_mean_dt} and \code{comps_var_dt} always use a seed of 0.) The
 state of the random number generator is restored afterward, so the

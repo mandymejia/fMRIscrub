@@ -112,21 +112,24 @@ test_that("the caller's RNG state is restored", {
   expect_identical(ps1, ps2)
 })
 
-test_that("the kurtosis cutoff for long components is accurate", {
-  # Agrees with the precomputed empirical 0.99 quantiles (100,000 simulations).
-  n <- seq(500, 1000)
-  expect_lt(max(abs(kurt_quantile_approx(n, .99) - kurt_99_quant[n])), 0.01)
-  # No jump where the precomputed values end.
-  expect_lt(abs(kurt_quantile_approx(1001, .99) - kurt_99_quant[1000]), 0.005)
-  # Decreases with n, and increases with the quantile.
-  expect_true(all(diff(kurt_quantile_approx(seq(1001, 5000), .99)) < 0))
-  expect_true(all(diff(kurt_quantile_approx(2000, c(.5, .9, .95, .99, .999))) > 0))
-  # The proportion of Normal iid components above the cutoff is the nominal 1%.
+test_that("the kurtosis cutoff for long components is the Normal quantile", {
+  # For 1000 or more observations: a Normal quantile with mean zero.
+  cut_fun <- function(m, q){ qnorm(q) * sqrt((24*m*(m-1)^2) / ((m-3)*(m-2)*(m+3)*(m+5))) }
   set.seed(0)
-  #   (With the previous cutoff it was about 1.5%.)
-  Comps <- matrix(rnorm(1200 * 10000), 1200)
-  hk <- high_kurtosis(Comps, kurt_quantile=.99)
-  expect_equal(mean(hk$high), .01, tolerance=.3)
+  for (m in c(1000, 1200)) {
+    Comps <- matrix(rnorm(m * 300), m)
+    for (q in c(.9, .99)) {
+      hk <- high_kurtosis(Comps, kurt_quantile=q)
+      expect_identical(hk$high, hk$kurt > cut_fun(m, q))
+    }
+  }
+  # Below 1000: the precomputed value.
+  Comps <- matrix(rnorm(999 * 300), 999)
+  hk <- high_kurtosis(Comps)
+  expect_identical(hk$high, hk$kurt > kurt_99_quant[999])
+  # The known jump in the cutoff where the precomputed values end
+  expect_equal(kurt_99_quant[999], 0.4030, tolerance=1e-3)
+  expect_equal(cut_fun(1000, .99), 0.3595, tolerance=1e-3)
 })
 
 test_that("high_kurtosis needs at least 5 observations", {

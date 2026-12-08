@@ -45,22 +45,5 @@ it is obtained depends on the length \eqn{n} of the components and on the
 quantile:
 }
 \details{
-\itemize{
-\item{\eqn{n \leq 1000} and the 0.99 quantile: a value precomputed from 100,000 simulations for each length is used.}
-\item{\eqn{n \leq 1000} and any other quantile: it is estimated by a new simulation with \code{n_sim} draws.}
-\item{\eqn{n > 1000}: it is approximated by inverting the Anscombe-Glynn transformation of kurtosis to a standard Normal variable. This approximation agrees with the precomputed values to within 0.01 for \eqn{n} between 500 and 1000.}
-}
 
-Kurtosis is the excess kurtosis \eqn{m_4 / m_2^2 - 3}, where \eqn{m_k} is
-the \eqn{k}th sample central moment: \code{e1071::kurtosis(x, type=1)}.
-
-The components should not have any strong low-frequency trends, because trends
-can affect kurtosis in unpredictable ways unrelated to outlier presence.
 }
-\section{References}{
-
-\itemize{
-\item{Anscombe, F. J. & Glynn, W. J. Distribution of the kurtosis statistic b2 for normal samples. Biometrika 70, 227-234 (1983).}
-}
-}
-

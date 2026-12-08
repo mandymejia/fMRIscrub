@@ -2,11 +2,6 @@
 
 Changes to results:
 
-* `high_kurtosis()`, `pscrub()`: for components longer than 1000, the kurtosis 
-  cutoff was too low (false positive rate about 1.5% rather than 1% at the 
-  default 0.99 quantile, and a jump in the cutoff at 1000). It is now from an
-  inverted Anscombe-Glynn transformation. Data with more than 1000 timepoints
-  may have fewer components selected.
 * `pscrub()`: if no component has high kurtosis, the component with the 
   highest kurtosis is now always used. Before, this was only so for PCA 
   without component detrending; ICA, and PCA with component detrending, 
