@@ -92,7 +92,6 @@
 #'  }
 #' }
 #'
-#' @importFrom pesel pesel
 #' @importFrom robustbase colMedians
 #' @importFrom stats mad qnorm var setNames
 #' @importFrom fMRItools is_integer is_constant nuisance_regression as.matrix_ifti dct_bases validate_design_mat is_1 is_posNum
@@ -312,9 +311,7 @@ pscrub_multi = function(
   maxK_PCA <- 1
   if (any(valid_projection_PESEL %in% projection)) {
     if (verbose) { cat("Computing PESEL.\n") }
-    nPCs_PESEL <- with_seed(seed, pesel::pesel(
-      t(X), npc.max=ceiling(T_/2), method="homogenous"
-    )$nPCs)
+    nPCs_PESEL <- PESEL_nPCs(X, npc.max=ceiling(T_/2))
     if (nPCs_PESEL < 2) {
       warning(
         "PESEL estimates that there ", 

@@ -43,7 +43,6 @@ Encoding: UTF-8
 Imports:
     e1071,
     fMRItools (>= 0.2.2),
-    pesel,
     robustbase,
     stats,
     utils
@@ -59,6 +58,7 @@ Suggests:
     ggplot2,
     fastICA,
     oro.nifti,
+    pesel,
     testthat (>= 3.0.0),
     covr
 Roxygen: list(markdown = TRUE)

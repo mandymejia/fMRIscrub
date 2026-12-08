@@ -431,3 +431,29 @@ test_that("PCA directions are those of the SVD of the data", {
   ai <- artifact_images(ps)
   expect_equal(ai$mean, sv$u[ai$idx, seq(k), drop=FALSE] %*% t(sv$v[, seq(k)]), tolerance=1e-8)
 })
+
+test_that("PESEL_nPCs matches pesel::pesel", {
+  skip_if_not_installed("pesel")
+  set.seed(1)
+  dats <- list(
+    Dat1 = Dat1[seq(70), seq(800, 950)],
+    # Low-rank signal, with more columns than one block of 2000
+    wide = matrix(rnorm(60*4500), 60) + matrix(rnorm(60*7), 60) %*% matrix(rnorm(7*4500), 7),
+    noise = matrix(rnorm(40*300), 40),
+    # More rows than columns
+    tall = matrix(rnorm(300*40), 300) + matrix(rnorm(300*3), 300) %*% matrix(rnorm(3*40, sd=2), 3),
+    square = matrix(rnorm(50*50), 50) + tcrossprod(rnorm(50), rnorm(50))
+  )
+  for (X in dats) {
+    ref <- pesel::pesel(t(X), npc.max=ceiling(nrow(X)/2), method="homogenous")
+    expect_equal(PESEL_nPCs(X), ref$nPCs)
+    expect_equal(PESEL_nPCs(X, get_vals=TRUE), ref$vals, tolerance=1e-10)
+  }
+  expect_equal(PESEL_nPCs(dats$wide), 7)
+  expect_equal(PESEL_nPCs(dats$tall), 3)
+  expect_equal(PESEL_nPCs(dats$noise), 0)
+  # `npc.max`
+  ref <- pesel::pesel(t(dats$wide), npc.max=4, method="homogenous")
+  expect_equal(PESEL_nPCs(dats$wide, npc.max=4), ref$nPCs)
+  expect_length(PESEL_nPCs(dats$wide, npc.max=4, get_vals=TRUE), 5)
+})
