@@ -108,7 +108,9 @@ pscrub_multi = function(
   # Simple arguments. ----------------------------------------------------------
   stopifnot(is_1(center, "logical"))
   stopifnot(is_1(scale, "logical"))
-  stopifnot(is_posNum(kurt_quantile, zero_ok=TRUE))
+  if (!(is_1(kurt_quantile, "numeric") && kurt_quantile >= 0 && kurt_quantile < 1)) {
+    stop("`kurt_quantile` must be a number at least 0 and less than 1.")
+  }
   stopifnot(is_1(get_dirs, "logical"))
   stopifnot(is_1(full_PCA, "logical"))
   stopifnot(is_1(get_outliers, "logical"))

@@ -135,3 +135,11 @@ test_that("high_kurtosis needs at least 5 observations", {
   hk <- high_kurtosis(matrix(rnorm(10), 5))
   expect_false(anyNA(hk$high))
 })
+
+test_that("kurt_quantile is validated", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  for (kq in list(1, 1.5, -.1, NA_real_, "a", c(.9, .99))) {
+    expect_error(pscrub(X, "PCA", kurt_quantile=kq), "`kurt_quantile` must be")
+    expect_error(high_kurtosis(X[, 1:3], kurt_quantile=kq), "`kurt_quantile` must be")
+  }
+})

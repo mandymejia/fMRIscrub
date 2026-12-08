@@ -67,6 +67,7 @@ kurt_quantile_approx <- function(n, p){
 #'
 #' @importFrom stats quantile qnorm
 #' @importFrom e1071 kurtosis
+#' @importFrom fMRItools is_1
 #' @importFrom MASS mvrnorm
 #' 
 #' @export
@@ -74,6 +75,9 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
 
   Comps <- as.matrix(Comps)
   m <- nrow(Comps); n <- ncol(Comps)
+  if (!(is_1(kurt_quantile, "numeric") && kurt_quantile >= 0 && kurt_quantile < 1)) {
+    stop("`kurt_quantile` must be a number at least 0 and less than 1.")
+  }
   if (m < 5) {
     stop(
       "The components have length ", m, ", but at least 5 observations are ",

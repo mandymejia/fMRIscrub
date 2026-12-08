@@ -77,6 +77,7 @@
 #'  }
 #' }
 #'
+#' @importFrom fMRItools is_1
 #' @export
 #'
 #' @examples
@@ -101,6 +102,10 @@ pscrub = function(
     #"fusedPCA", 
     "PCA"
   ))
+  stopifnot(is_1(PESEL, "logical"))
+  if (!(is_1(kurt_quantile, "numeric") && kurt_quantile >= 0 && kurt_quantile < 1)) {
+    stop("`kurt_quantile` must be a number at least 0 and less than 1.")
+  }
   projection <- projection_name(projection, PESEL, kurt_quantile)
   
   # Run `pscrub_multi`.
