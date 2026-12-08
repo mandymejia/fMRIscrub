@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{IDvols_plot}
 \alias{IDvols_plot}
-\title{\code{"scrub"} plot sub-function}
+\title{Scrubbing plot sub-function}
 \usage{
 IDvols_plot(
   meas,
@@ -35,7 +35,9 @@ measure (each column in \code{meas})}
 
 \item{ylim_min, ylim_max}{The range of the y-axis.}
 
-\item{...}{Additional arguments to ggplot: main, sub, xlab, ...}
+\item{...}{Additional arguments: \code{main} (title), \code{sub}
+(subtitle), \code{xlab}, \code{ylab}, \code{legend.position} (default:
+\code{"right"}), and \code{alpha}.}
 }
 \value{
 A ggplot

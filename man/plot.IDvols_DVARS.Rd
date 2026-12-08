@@ -9,14 +9,20 @@
 \arguments{
 \item{x}{The \code{"IDvols_DVARS"} object}
 
-\item{title}{(Optional) If provided, will add a title to the plot.}
+\item{title}{(Optional) If provided, will add a bold title above the plot
+with \code{cowplot}.}
 
-\item{...}{Additional arguments to ggplot, e.g. \code{main}, \code{sub},
-\code{xlab}, \code{ylab}, \code{legend.position}}
+\item{...}{Additional arguments: \code{main} (a title drawn by ggplot),
+\code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+(by default, \code{"right"} if more than one measure is plotted and
+\code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or
+\code{"line"}), \code{colors} and \code{log_y}.}
 }
 \value{
 A ggplot
 }
 \description{
-Plot a \code{"IDvols_DVARS"} object
+Plots DPD and ZD with their cutoffs, and highlights the volumes flagged by
+both (the dual cutoff). If only one of the two cutoffs was used, only that
+measure is plotted.
 }

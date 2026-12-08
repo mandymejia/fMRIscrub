@@ -26,7 +26,16 @@ pscrub_multi(
 \item{X}{Wide numeric data matrix (\eqn{T} observations by \eqn{V} variables,
 \eqn{T << V}). If \code{X} represents an fMRI run, \eqn{T} should be the
 number of timepoints and \eqn{V} should be the number of vertices/voxels.
-Projection scrubbing will measure the outlyingness of each row in \code{X}.}
+Projection scrubbing will measure the outlyingness of each row in \code{X}.
+
+Can also be a \code{"xifti"} object, a 4D array, or a file path to a
+CIFTI, NIFTI or GIFTI: any input for
+\code{\link[fMRItools]{as.matrix_ifti}}.
+
+Columns with a missing (\code{NA} or \code{NaN}) or infinite value,
+constant columns, and (if \code{scale}) columns with a median absolute
+deviation of zero are removed, with a warning. See \code{mask} in the
+returned object.}
 
 \item{projection}{Projection scrubbing projects the data onto directions
 likely to contain outlier information. Choose at least one of the following:
@@ -43,7 +52,9 @@ likely to contain outlier information. Choose at least one of the following:
 }
 
 where \eqn{k} is the number of components determined by PESEL, and \eqn{k2}
-is the number of principal components with above-average variance.
+is the number of principal components with above-average variance. If none
+of the components has high kurtosis, the one with the highest kurtosis is
+used.
 
 Use \code{"all"} to use all projection methods. Default: \code{"ICA_kurt"}.}
 
@@ -54,7 +65,10 @@ where \eqn{N} represents the number of nuisance signals. Or can be "DCT4"
 term) and four DCT bases. This default nuisance regression will have the
 effect of demeaning and detrending the data by removing low-frequency
 components. To not perform any nuisance regression set this argument to
-\code{NULL}, \code{0}, or \code{FALSE}.
+\code{NULL}, \code{0}, or \code{FALSE}. The regression is done with
+\code{\link[fMRItools]{nuisance_regression}}, and the DCT bases are from
+\code{\link[fMRItools]{dct_bases}}. If the design matrix has no intercept
+column, a warning is given if any column of \code{X} is not centered.
 
 Detrending is highly recommended for time-series data, especially if there
 are many time points or evolving circumstances affecting the data. Additionally,
@@ -69,7 +83,9 @@ Additional nuisance regressors can be specified like so:
 \item{center, scale}{Center the columns of the data by their medians, and scale the
 columns of the data by their median absolute deviations (MADs)? Default: \code{TRUE}.
 Centering is necessary for computing the projections, so if \code{center} is
-\code{FALSE}, the data must already be centered.
+\code{FALSE}, the data must already be centered. Columns with a MAD of zero
+(those with one value at more than half of their observations) cannot be
+scaled, so they are removed.
 
 Note that centering and scaling occur after nuisance regression, so even if
 \code{center} is \code{FALSE}, the data will be centered on the means if
@@ -97,69 +113,83 @@ the data nuisance regression does not address the potential existence of varianc
 patterns in the components.
 
 Overall, for fMRI we recommend enabling \code{comps_mean_dt} and \code{comps_var_dt}
-unless the data has been cleaned not only with a low-pass filter like
-DCT nuisance regression, but also with anatomical CompCor, ICA-FIX, or
+unless the data has been cleaned not only with a high-pass filter like
+DCT nuisance regression, but also with anatomical CompCor
+(\code{\link[fMRItools]{CompCor}}), ICA-FIX, or
 a similar data-driven strategy that takes into account common sources of
 artifactual mean and variance trends such as motion and physiological cycles.}
 
 \item{kurt_quantile}{What quantile cutoff should be used to select the
 components? Default: \code{0.99}. Use \code{0} to select all high-variance
-components regardless of kurtosis value.
+components regardless of kurtosis value. Must be at least 0 and less than 1.
 
 We model each component as a length \eqn{T} vector of Normal iid random variables,
 for which the distribution of kurtosis values can be approximated. The
-quantile is estimated based on this distribution.}
+quantile is estimated based on this distribution: see
+\code{\link{high_kurtosis}}. If no component has kurtosis above the
+quantile, the component with the highest kurtosis is used.}
 
 \item{get_dirs}{Should the projection directions be returned? This is the
 \eqn{V} matrix in PCA and \eqn{S} matrix in ICA. The default is \code{FALSE}
 to save memory. However, \code{get_dirs==TRUE} is required for \code{\link{artifact_images}}.}
 
 \item{full_PCA}{Only applies to the PCA projection. Return the full SVD?
-Default: \code{FALSE} (return only the high-variance components).}
+Default: \code{FALSE} (return only the high-variance components). If
+\code{TRUE} and \code{get_dirs}, the SVD of the whole data matrix is
+computed, which takes much more time and memory for large data.}
 
 \item{get_outliers}{Should outliers be flagged based on \code{cutoff}? Default: \code{TRUE}.}
 
-\item{cutoff}{Median leverage cutoff value. Default: \code{4}.}
+\item{cutoff}{Median leverage cutoff value: observations with leverage
+greater than \code{cutoff} times the median leverage are flagged. Any
+positive number. Default: \code{4}.}
 
-\item{seed}{Set a seed right before the call to \code{pesel::pesel} or
-\code{ica::icaimax}? If \code{NULL}, do not set a seed. If numeric (default:
-\code{0}), will use as the seed.}
+\item{seed}{Set a seed right before each step which uses random numbers?
+These are the ICA (\code{fastICA::fastICA}), and the simulation of the
+kurtosis cutoff if \code{kurt_quantile} is not \code{0.99} and
+\eqn{T \leq 1000}. If \code{NULL}, do not set a seed. If numeric
+(default: \code{0}), will use as the seed. (The robust regressions for
+\code{comps_mean_dt} and \code{comps_var_dt} always use a seed of 0.) The
+state of the random number generator is restored afterward, so the
+caller's stream of random numbers is not affected.}
 
-\item{ICA_method}{The \code{method} argument to \code{fastICA}: \code{"C"} to
-use C code with BLAS (default), or \code{"R"} to use R code.}
+\item{ICA_method}{The \code{method} argument to \code{fastICA::fastICA}:
+\code{"C"} to use C code with BLAS (default), or \code{"R"} to use R code.
+ICA requires the \code{fastICA} package.}
 
 \item{verbose}{Should occasional updates be printed? Default: \code{FALSE}.}
 }
 \value{
-A \code{"pscrub_multi"} object, i.e. a list with components
+A \code{"IDvols_projection_multi"} object, i.e. a list with components
 \describe{
-\item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}.}
-\item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used.}
-\item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage).}
-\item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence.}
+\item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}, in the same order.}
+\item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used, in the same order.}
+\item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage). Omitted if \code{get_outliers} is \code{FALSE}.}
+\item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence. Omitted if \code{get_outliers} is \code{FALSE}.}
 \item{mask}{
-A length \eqn{P} numeric vector corresponding to the data locations in \code{X}. Each value indicates whether the location was masked:
+A length \eqn{V} numeric vector corresponding to the data locations (columns) in \code{X}. Each value indicates whether the location was masked:
 \describe{
 \item{1}{The data location was not masked out.}
-\item{-1}{The data location was masked out, because it had at least one \code{NA} or \code{NaN} value.}
-\item{-2}{The data location was masked out, because it was constant.}
+\item{-1}{The data location was masked out, because it had at least one \code{NA}, \code{NaN} or infinite value.}
+\item{-2}{The data location was masked out, because it was constant, or (if \code{scale}) because its median absolute deviation was zero.}
 }
 }
 \item{PCA}{
 This will be a list with components:
 \describe{
 \item{U}{The \eqn{T} by \eqn{Q} PC score matrix.}
-\item{D}{The standard deviation of each PC.}
-\item{V}{The \eqn{P} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
-\item{kurt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-\item{highkurt}{The length \code{Q} logical vector indicating scores of high kurtosis.}
-\item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
-\item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-\item{highkurt_dt}{The length \code{Q} logical vector indicating detrended scores of high kurtosis.}
+\item{D}{The singular value of each PC.}
+\item{V}{The \eqn{V_{in-mask}} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
 \item{nPCs_PESEL}{The number of PCs selected by PESEL.}
 \item{nPCs_avgvar}{The number of above-average variance PCs.}
+\item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if a PCA projection with kurtosis selection was used.}
+\item{highkurt}{The length \eqn{Q} logical vector indicating scores of high kurtosis. Included only if a PCA projection with kurtosis selection was used.}
+\item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
+\item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+\item{highkurt_dt}{The logical vector indicating detrended scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 }
-where \code{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used).
+where \eqn{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used).
+If \code{full_PCA}, \code{U}, \code{D} and \code{V} have all \eqn{T} PCs instead.
 If PCA was not used, all entries except \code{nPCs_PESEL} and/or \code{nPCs_avgvar} will not be included, depending on which
 method(s) was used to select the number of PCs.
 }
@@ -167,13 +197,13 @@ method(s) was used to select the number of PCs.
 If ICA with the number of components from PESEL was used (\code{"ICA"}
 or \code{"ICA_kurt"}), this will be a list with components:
 \describe{
-\item{S}{The \eqn{P} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}}
+\item{S}{The \eqn{V_{in-mask}} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}}
 \item{M}{The \eqn{T} by \eqn{Q} mixing matrix.}
-\item{kurt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-\item{highkurt}{The length \code{Q} logical vector indicating mixing scores of high kurtosis.}
+\item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if an ICA projection with kurtosis selection was used.}
+\item{highkurt}{The length \eqn{Q} logical vector indicating mixing scores of high kurtosis. Included only if an ICA projection with kurtosis selection was used.}
 \item{M_dt}{Detrended components of \code{M}. Included only if components were mean- or variance-detrended.}
-\item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-\item{highkurt}{The length \code{Q} logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
+\item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+\item{highkurt_dt}{The logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 }
 }
 \item{ICA2}{

@@ -1,7 +1,9 @@
-#' Convert \code{"pscrub_multi"} to \code{"pscrub"}
+#' Convert \code{"IDvols_projection_multi"} to \code{"IDvols_projection"}
 #'
-#' @param psx The \code{"pscrub_multi"} object to convert
-#' @return The resulting \code{"pscrub"} object
+#' @param psx The \code{"IDvols_projection_multi"} object to convert, from 
+#'  \code{\link{pscrub_multi}} with a single projection.
+#' @return The resulting \code{"IDvols_projection"} object, as returned by 
+#'  \code{\link{pscrub}}
 #'
 #' @keywords internal
 pscrub_from_multi <- function(psx) {

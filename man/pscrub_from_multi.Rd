@@ -2,17 +2,19 @@
 % Please edit documentation in R/pscrub_from_multi.R
 \name{pscrub_from_multi}
 \alias{pscrub_from_multi}
-\title{Convert \code{"pscrub_multi"} to \code{"pscrub"}}
+\title{Convert \code{"IDvols_projection_multi"} to \code{"IDvols_projection"}}
 \usage{
 pscrub_from_multi(psx)
 }
 \arguments{
-\item{psx}{The \code{"pscrub_multi"} object to convert}
+\item{psx}{The \code{"IDvols_projection_multi"} object to convert, from
+\code{\link{pscrub_multi}} with a single projection.}
 }
 \value{
-The resulting \code{"pscrub"} object
+The resulting \code{"IDvols_projection"} object, as returned by
+\code{\link{pscrub}}
 }
 \description{
-Convert \code{"pscrub_multi"} to \code{"pscrub"}
+Convert \code{"IDvols_projection_multi"} to \code{"IDvols_projection"}
 }
 \keyword{internal}

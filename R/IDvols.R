@@ -1,21 +1,26 @@
 #' Data-driven scrubbing
 #' 
 #' Performs projection scrubbing or DVARS scrubbing, and optionally thresholds
-#'  to identify artifactual time points.
+#'  to identify artifactual time points. A wrapper for \code{\link{pscrub}} 
+#'  and \code{\link{DVARS}}. (For motion scrubbing, see \code{\link{FD}}.)
 #'
-#' @param X A \eqn{T} by \eqn{V} numeric matrix representing an fMRI run. There should
-#'  not be any missing data (\code{NA} or \code{NaN}). 
+#' @param X A \eqn{T} by \eqn{V} numeric matrix representing an fMRI run. 
+#'  Projection scrubbing removes data locations with missing values, but
+#'  for DVARS there should not be any missing data (\code{NA} or \code{NaN}). 
 #' @param method \code{"projection"} (default) or \code{"DVARS"}
 #' @param ... Additional arguments to the specific scrubbing function: see
 #'  \code{\link{pscrub}} or \code{\link{DVARS}}.
 #' 
-#' @return A list with components
+#' @return A \code{"IDvols_projection"} or \code{"IDvols_DVARS"} object: see 
+#'  \code{\link{pscrub}} or \code{\link{DVARS}}. Both are lists with 
+#'  components
 #' \describe{
 #'  \item{measure}{A length \eqn{T} vector or data.frame with \eqn{T} rows, giving the outlyingness measure(s)}
 #'  \item{measure_info}{Describes the outlyingness measure(s)}
 #'  \item{outlier_cutoff}{The outlier cutoff value(s).}
 #'  \item{outlier_flag}{A length \eqn{T} vector or data.frame with \eqn{T} rows,  where \code{TRUE} indicates suspected outlier presence.}
 #' }
+#'  and they have \code{plot}, \code{summary} and \code{print} methods.
 #' 
 #' @export
 #' 
@@ -28,8 +33,8 @@ IDvols <- function(X, method=c("projection", "DVARS"), ...) {
 #' Scrub fMRI data in CIFTI format
 #' 
 #' Performs projection scrubbing or DVARS scrubbing, and optionally thresholds
-#'  to identify artifactual time points. Requires \code{ciftiTools} and the 
-#'  Connectome Workbench.
+#'  to identify artifactual time points. Requires \code{ciftiTools}, and if 
+#'  \code{X} is a file path, the Connectome Workbench.
 #' 
 #' @param X Path to a CIFTI file, or a \code{"xifti"} object. 
 #' @param method \code{"projection"} or \code{"DVARS"}
@@ -41,13 +46,16 @@ IDvols <- function(X, method=c("projection", "DVARS"), ...) {
 #' @param ... Additional arguments to each specific scrubbing function: 
 #'  \code{\link{pscrub}} or \code{\link{DVARS}}.
 #' 
-#' @return A list with components
+#' @return A \code{"IDvols_projection"} or \code{"IDvols_DVARS"} object: see 
+#'  \code{\link{pscrub}} or \code{\link{DVARS}}. Both are lists with 
+#'  components
 #' \describe{
 #'  \item{measure}{A length \eqn{T} vector or data.frame with \eqn{T} rows, giving the outlyingness measure(s)}
 #'  \item{measure_info}{Describes the outlyingness measure(s)}
 #'  \item{outlier_cutoff}{The outlier cutoff value(s).}
 #'  \item{outlier_flag}{A length \eqn{T} vector or data.frame with \eqn{T} rows,  where \code{TRUE} indicates suspected outlier presence.}
 #' }
+#'  and they have \code{plot}, \code{summary} and \code{print} methods.
 #' 
 #' @export 
 #' 

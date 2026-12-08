@@ -7,7 +7,16 @@
 \item{X}{Wide numeric data matrix (\eqn{T} observations by \eqn{V} variables,
 \eqn{T << V}). If \code{X} represents an fMRI run, \eqn{T} should be the
 number of timepoints and \eqn{V} should be the number of vertices/voxels.
-Projection scrubbing will measure the outlyingness of each row in \code{X}.}
+Projection scrubbing will measure the outlyingness of each row in \code{X}.
+
+Can also be a \code{"xifti"} object, a 4D array, or a file path to a
+CIFTI, NIFTI or GIFTI: any input for
+\code{\link[fMRItools]{as.matrix_ifti}}.
+
+Columns with a missing (\code{NA} or \code{NaN}) or infinite value,
+constant columns, and (if \code{scale}) columns with a median absolute
+deviation of zero are removed, with a warning. See \code{mask} in the
+returned object.}
 
 \item{nuisance}{Nuisance signals to regress from each column of \code{X}.
 Should be specified as a design matrix: a \eqn{T} by \eqn{N} numeric matrix
@@ -16,7 +25,10 @@ where \eqn{N} represents the number of nuisance signals. Or can be "DCT4"
 term) and four DCT bases. This default nuisance regression will have the
 effect of demeaning and detrending the data by removing low-frequency
 components. To not perform any nuisance regression set this argument to
-\code{NULL}, \code{0}, or \code{FALSE}.
+\code{NULL}, \code{0}, or \code{FALSE}. The regression is done with
+\code{\link[fMRItools]{nuisance_regression}}, and the DCT bases are from
+\code{\link[fMRItools]{dct_bases}}. If the design matrix has no intercept
+column, a warning is given if any column of \code{X} is not centered.
 
 Detrending is highly recommended for time-series data, especially if there
 are many time points or evolving circumstances affecting the data. Additionally,
@@ -31,7 +43,9 @@ Additional nuisance regressors can be specified like so:
 \item{center, scale}{Center the columns of the data by their medians, and scale the
 columns of the data by their median absolute deviations (MADs)? Default: \code{TRUE}.
 Centering is necessary for computing the projections, so if \code{center} is
-\code{FALSE}, the data must already be centered.
+\code{FALSE}, the data must already be centered. Columns with a MAD of zero
+(those with one value at more than half of their observations) cannot be
+scaled, so they are removed.
 
 Note that centering and scaling occur after nuisance regression, so even if
 \code{center} is \code{FALSE}, the data will be centered on the means if
@@ -59,38 +73,51 @@ the data nuisance regression does not address the potential existence of varianc
 patterns in the components.
 
 Overall, for fMRI we recommend enabling \code{comps_mean_dt} and \code{comps_var_dt}
-unless the data has been cleaned not only with a low-pass filter like
-DCT nuisance regression, but also with anatomical CompCor, ICA-FIX, or
+unless the data has been cleaned not only with a high-pass filter like
+DCT nuisance regression, but also with anatomical CompCor
+(\code{\link[fMRItools]{CompCor}}), ICA-FIX, or
 a similar data-driven strategy that takes into account common sources of
 artifactual mean and variance trends such as motion and physiological cycles.}
 
 \item{kurt_quantile}{What quantile cutoff should be used to select the
 components? Default: \code{0.99}. Use \code{0} to select all high-variance
-components regardless of kurtosis value.
+components regardless of kurtosis value. Must be at least 0 and less than 1.
 
 We model each component as a length \eqn{T} vector of Normal iid random variables,
 for which the distribution of kurtosis values can be approximated. The
-quantile is estimated based on this distribution.}
+quantile is estimated based on this distribution: see
+\code{\link{high_kurtosis}}. If no component has kurtosis above the
+quantile, the component with the highest kurtosis is used.}
 
 \item{get_dirs}{Should the projection directions be returned? This is the
 \eqn{V} matrix in PCA and \eqn{S} matrix in ICA. The default is \code{FALSE}
 to save memory. However, \code{get_dirs==TRUE} is required for \code{\link{artifact_images}}.}
 
 \item{full_PCA}{Only applies to the PCA projection. Return the full SVD?
-Default: \code{FALSE} (return only the high-variance components).}
+Default: \code{FALSE} (return only the high-variance components). If
+\code{TRUE} and \code{get_dirs}, the SVD of the whole data matrix is
+computed, which takes much more time and memory for large data.}
 
 \item{get_outliers}{Should outliers be flagged based on \code{cutoff}? Default: \code{TRUE}.}
 
-\item{cutoff}{Median leverage cutoff value. Default: \code{4}.}
+\item{cutoff}{Median leverage cutoff value: observations with leverage
+greater than \code{cutoff} times the median leverage are flagged. Any
+positive number. Default: \code{4}.}
 
 \item{verbose}{Should occasional updates be printed? Default: \code{FALSE}.}
 
-\item{seed}{Set a seed right before the call to \code{pesel::pesel} or
-\code{ica::icaimax}? If \code{NULL}, do not set a seed. If numeric (default:
-\code{0}), will use as the seed.}
+\item{seed}{Set a seed right before each step which uses random numbers?
+These are the ICA (\code{fastICA::fastICA}), and the simulation of the
+kurtosis cutoff if \code{kurt_quantile} is not \code{0.99} and
+\eqn{T \leq 1000}. If \code{NULL}, do not set a seed. If numeric
+(default: \code{0}), will use as the seed. (The robust regressions for
+\code{comps_mean_dt} and \code{comps_var_dt} always use a seed of 0.) The
+state of the random number generator is restored afterward, so the
+caller's stream of random numbers is not affected.}
 
-\item{ICA_method}{The \code{method} argument to \code{fastICA}: \code{"C"} to
-use C code with BLAS (default), or \code{"R"} to use R code.}
+\item{ICA_method}{The \code{method} argument to \code{fastICA::fastICA}:
+\code{"C"} to use C code with BLAS (default), or \code{"R"} to use R code.
+ICA requires the \code{fastICA} package.}
 }
 \description{
 pscrub

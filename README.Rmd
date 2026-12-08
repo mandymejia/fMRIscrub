@@ -21,7 +21,7 @@ knitr::opts_chunk$set(
 [![Codecov test coverage](https://codecov.io/gh/mandymejia/fMRIscrub/branch/master/graph/badge.svg)](https://app.codecov.io/gh/mandymejia/fMRIscrub?branch=master)
 <!-- badges: end -->
 
-`fMRIscrub` is a collection of routines for data-driven scrubbing (projection scrubbing and DVARS), motion scrubbing, and other fMRI denoising strategies such as anatomical CompCor, detrending, and nuisance regression. Projection scrubbing is also applicable to other outlier detection tasks involving high-dimensional data.
+`fMRIscrub` is a collection of routines for data-driven scrubbing (projection scrubbing and DVARS) and motion scrubbing (framewise displacement). Projection scrubbing is also applicable to other outlier detection tasks involving high-dimensional data. Other fMRI denoising strategies such as anatomical CompCor, detrending, and nuisance regression are in `fMRItools`.
 
 This package builds off of [`fMRItools`](https://github.com/mandymejia/fMRItools), which collects common functions for handling fMRI data, and [`ciftiTools`](https://github.com/mandymejia/ciftiTools) to support working with the CIFTI format. Also check out our new package, [`rrobot`](https://github.com/mandymejia/rrobot), for methods made for robust outlier detection. 
 

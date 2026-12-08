@@ -10,15 +10,18 @@ artifact_images(psx, idx = NULL)
 \item{psx}{A \code{"IDvols_projection"} object containing projection scrubbing
 results.}
 
-\item{idx}{The timepoints or column indexes for which to compute artifact
-images. If \code{NULL} (default), use the outlying timepoints.}
+\item{idx}{The indices of the timepoints for which to compute artifact
+images. If \code{NULL} (default), use the flagged timepoints.}
 }
 \value{
 A list of three: \code{idx}, the timepoints for which the artifact images
 were computed; \code{mean}, the "mean" artifact images; and \code{top}, the
-"top" artifact images. The row names of the \code{top} artifact images
-matrix give the index of the top component ("V" in PCA and "S" in ICA) at
-each timepoint.
+"top" artifact images. Each is a matrix with a row for each timepoint in
+\code{idx} and a column for each data location in the original data;
+locations which were masked out are \code{NA}. The row names of
+\code{top} give the timepoints, e.g. \code{"t 58"}. If \code{idx} is
+\code{NULL} and no timepoints were flagged, \code{NULL} is returned with
+a warning.
 }
 \description{
 Visualize artifact patterns from the results of \code{\link{pscrub}}.
@@ -28,5 +31,13 @@ Requires \code{pscrub(..., get_dirs=TRUE)}.
 Computes two types: "mean" artifact images based on a weighted sum of the
 projection directions, with weights determined by the scores for each
 component at the flagged timepoint, and "top" artifact images based on the
-projection direction with the greatest score at the flagged timepoint.
+projection direction with the greatest absolute score at the flagged
+timepoint.
+
+All the components returned by \code{\link{pscrub}} are used, not only
+those of high kurtosis. The scores are the "U" matrix for PCA (they are not
+multiplied by the singular values "D"), and the "M" matrix for ICA after
+each column is centered on its median and scaled by its MAD. The scores are
+never the detrended ones (\code{U_dt} or \code{M_dt}). The sign of a
+component is arbitrary, so the sign of a "top" image is too.
 }

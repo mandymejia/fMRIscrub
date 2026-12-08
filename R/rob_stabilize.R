@@ -9,7 +9,8 @@
 #'  If \code{NULL}, do not set a seed. If numeric (default: \code{0}), will use
 #'  as the seed.
 #'
-#' @return The output of \code{robustbase::lmrob}
+#' @return The output of \code{robustbase::lmrob}. The state of the random 
+#'  number generator is restored after the fit.
 #'
 #' @importFrom fMRItools is_integer dct_bases
 #' @keywords internal
@@ -38,7 +39,9 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 #' Stabilize the center and scale of a timeseries using robust regression of
 #'  DCT bases on the first and second moments.
 #' 
-#' @param x The timeseries to stabilize. 
+#' @param x The timeseries to stabilize: a numeric vector with no missing 
+#'  values. If it has fewer than five values it is returned as is, with a 
+#'  warning. 
 #' @param center,scale Center and scale? Default: \code{TRUE} for both. If
 #'  scaling but not centering, the data must already be centered; otherwise,
 #'  the results will be invalid. Can also be the number of DCT bases to use for
@@ -47,7 +50,8 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 #' @param rescale After stabilizing \code{x}, re-center and re-scale
 #'  to the original mean and variance? Default: \code{TRUE}.
 #'
-#' @return the timeseries with its center and scale stabilized
+#' @return The timeseries with its center and scale stabilized: a numeric 
+#'  vector of the same length as \code{x}.
 #' 
 #' @importFrom fMRItools is_integer
 #' @export

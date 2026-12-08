@@ -34,16 +34,19 @@ Default: \code{c("left", "right")} (excludes the subcortex).}
 \code{\link{pscrub}} or \code{\link{DVARS}}.}
 }
 \value{
-A list with components
+A \code{"IDvols_projection"} or \code{"IDvols_DVARS"} object: see
+\code{\link{pscrub}} or \code{\link{DVARS}}. Both are lists with
+components
 \describe{
 \item{measure}{A length \eqn{T} vector or data.frame with \eqn{T} rows, giving the outlyingness measure(s)}
 \item{measure_info}{Describes the outlyingness measure(s)}
 \item{outlier_cutoff}{The outlier cutoff value(s).}
 \item{outlier_flag}{A length \eqn{T} vector or data.frame with \eqn{T} rows,  where \code{TRUE} indicates suspected outlier presence.}
 }
+and they have \code{plot}, \code{summary} and \code{print} methods.
 }
 \description{
 Performs projection scrubbing or DVARS scrubbing, and optionally thresholds
-to identify artifactual time points. Requires \code{ciftiTools} and the
-Connectome Workbench.
+to identify artifactual time points. Requires \code{ciftiTools}, and if
+\code{X} is a file path, the Connectome Workbench.
 }

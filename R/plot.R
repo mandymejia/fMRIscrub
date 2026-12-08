@@ -1,4 +1,4 @@
-#' \code{"scrub"} plot sub-function
+#' Scrubbing plot sub-function
 #'
 #' Plot outlyingness measure(s) with the corresponding threshold(s). Requires
 #'  the \code{cowplot} and \code{ggplot2} packages
@@ -17,7 +17,9 @@
 #' @param geom "point" (default) or "line"
 #' @param log_y Use log scale for y-axis? Default: \code{FALSE}
 #' @param ylim_min,ylim_max The range of the y-axis. 
-#' @param ... Additional arguments to ggplot: main, sub, xlab, ...
+#' @param ... Additional arguments: \code{main} (title), \code{sub} 
+#'  (subtitle), \code{xlab}, \code{ylab}, \code{legend.position} (default:
+#'  \code{"right"}), and \code{alpha}.
 #'
 #' @return A ggplot
 #'
@@ -261,9 +263,13 @@ IDvols_plot <- function(
 #'  volumes flagged for outlier presence.
 #'
 #' @param x The \code{"IDvols_*"} object.
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #'
 #' @return A ggplot
 #'
@@ -339,9 +345,13 @@ plot_IDvols_wrapper <- function(x, title=NULL, ...){
 #' Plot a \code{"IDvols_projection"} object
 #' 
 #' @param x The \code{"IDvols_projection"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
@@ -353,10 +363,18 @@ plot.IDvols_projection <- function(x, title=NULL, ...) {
 
 #' Plot a \code{"IDvols_DVARS"} object
 #' 
+#' Plots DPD and ZD with their cutoffs, and highlights the volumes flagged by
+#'  both (the dual cutoff). If only one of the two cutoffs was used, only that
+#'  measure is plotted.
+#' 
 #' @param x The \code{"IDvols_DVARS"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
@@ -369,9 +387,13 @@ plot.IDvols_DVARS <- function(x, title=NULL, ...) {
 #' Plot a \code{"IDvols_FD"} object
 #' 
 #' @param x The \code{"IDvols_FD"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
@@ -384,9 +406,13 @@ plot.IDvols_FD <- function(x, title=NULL, ...) {
 #' Plot a \code{"IDvols_projection_multi"} object
 #'
 #' @param x The \code{"IDvols_projection_multi"} object.
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #'
 #' @return A ggplot
 #'

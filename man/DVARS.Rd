@@ -14,11 +14,15 @@ DVARS(
 }
 \arguments{
 \item{X}{a \eqn{T} by \eqn{N} numeric matrix representing an fMRI run. There should
-not be any missing data (\code{NA} or \code{NaN}).}
+not be any missing data (\code{NA} or \code{NaN}). Can also be a
+\code{"xifti"} object, a 4D array, or a file path to a CIFTI, NIFTI or
+GIFTI: any input for \code{\link[fMRItools]{as.matrix_ifti}}.}
 
 \item{normalize}{Normalize the data? Default: \code{TRUE}. Normalization removes
 constant-zero voxels, scales by 100 / the median of the mean image, and
-then centers each voxel on its mean.
+then centers each voxel on its mean. So the data must not have been
+centered already: an error will occur if the median of the mean image is
+zero or negative. For centered data use \code{normalize=FALSE}.
 
 To replicate Afyouni and Nichols' procedure for the HCP MPP data, since the
 HCP scans are already normalized to 10,000, just divide the data by 100 and
@@ -31,7 +35,8 @@ Note that while voxel centering doesn't affect DVARS, it does affect
 DPD and ZD.}
 
 \item{cutoff_DPD, cutoff_ZD}{Numeric outlier cutoffs. Timepoints
-exceeding these cutoffs will be flagged as outliers. The defaults are
+exceeding these cutoffs will be flagged as outliers. Either can be
+\code{NULL} to not flag outliers with that measure. The defaults are
 those of Afyouni and Nichols: \code{DPD > 5} (practical significance), and
 \code{ZD > qnorm(1 - .05/(T-1))} (statistical significance), where
 \eqn{T} is the number of timepoints. The latter is a one-sided test at
@@ -43,12 +48,23 @@ values. It is the same as their rule
 \item{verbose}{Should occasional updates be printed? Default is \code{FALSE}.}
 }
 \value{
-A list with components
+A \code{"IDvols_DVARS"} object, i.e. a list with components
 \describe{
-\item{measure}{A data.frame with \eqn{T} rows, each column being a different variant of DVARS.}
-\item{measure_info}{"DVARS"}
-\item{outlier_cutoff}{The outlier cutoff value(s).}
-\item{outlier_flag}{A logical data.frame with \eqn{T} rows, where \code{TRUE} indicates suspected outlier presence.}
+\item{measure}{
+A data.frame with \eqn{T} rows and these columns:
+\describe{
+\item{D}{The mean over voxels of the squared half difference between each volume and the one before.}
+\item{DVARS}{The root mean square of the difference between each volume and the one before: \eqn{2 \sqrt{D}}.}
+\item{DPD}{"Delta percent D-var": the excess of \eqn{D} over its median, as a percent of the mean over the run of the mean square of the volumes.}
+\item{ZD}{A z-score for DVARS, which is positive for high DVARS. It is the standard Normal quantile with the same upper-tail p-value as \eqn{DVARS^2} has under its null scaled chi-square distribution.}
+}
+Each measure compares a volume to the one before, so the first row is
+for the difference between the first and second volumes and so on. The
+first row is filled with zeroes.
+}
+\item{measure_info}{\code{c(type="DVARS")}}
+\item{outlier_cutoff}{A named numeric vector of the cutoffs which were used: \code{DPD} and/or \code{ZD}. Omitted if both cutoffs are \code{NULL}.}
+\item{outlier_flag}{A logical data.frame with \eqn{T} rows, where \code{TRUE} indicates suspected outlier presence. There is a column for each cutoff, and if both cutoffs were used, a column \code{Dual} which is \code{TRUE} where both \code{DPD} and \code{ZD} exceed their cutoffs: the "dual" cutoff recommended by Afyouni and Nichols. Omitted if both cutoffs are \code{NULL}.}
 }
 }
 \description{

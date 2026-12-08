@@ -1,7 +1,7 @@
 Package: fMRIscrub
 Type: Package
 Title: Scrubbing and Other Data Cleaning Routines for fMRI
-Version: 0.15.1
+Version: 0.15.2
 Authors@R: c(
     person(given = "Amanda",
            family = "Mejia",
@@ -29,14 +29,14 @@ Authors@R: c(
     )
 Maintainer: Amanda Mejia <mandy.mejia@gmail.com>
 Description: Data-driven fMRI denoising with projection scrubbing (Pham et al 
-    (2022) <doi:10.1016/j.neuroimage.2023.119972>). Also includes routines for 
+    (2023) <doi:10.1016/j.neuroimage.2023.119972>). Also includes routines for 
     DVARS (Derivatives VARianceS) (Afyouni and Nichols (2018) 
-    <doi:10.1016/j.neuroimage.2017.12.098>), motion scrubbing (Power et al 
-    (2012) <doi:10.1016/j.neuroimage.2011.10.018>), aCompCor (anatomical 
-    Components Correction) (Muschelli et al (2014)
-    <doi:10.1016/j.neuroimage.2014.03.028>), detrending, and nuisance
-    regression. Projection scrubbing is also applicable to other
-    outlier detection tasks involving high-dimensional data.
+    <doi:10.1016/j.neuroimage.2017.12.098>) and motion scrubbing with 
+    framewise displacement (Power et al (2012) 
+    <doi:10.1016/j.neuroimage.2011.10.018>). Projection scrubbing is also 
+    applicable to other outlier detection tasks involving high-dimensional 
+    data. Related routines for aCompCor (anatomical Components Correction), 
+    detrending, and nuisance regression are in the 'fMRItools' package.
 Depends: R (>= 3.5.0)
 License: GPL-3
 Encoding: UTF-8

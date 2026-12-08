@@ -1,3 +1,78 @@
+# 0.15.2
+
+Changes to results:
+
+* `high_kurtosis()`, `pscrub()`: for components longer than 1000, the kurtosis 
+  cutoff was too low (false positive rate about 1.5% rather than 1% at the 
+  default 0.99 quantile, and a jump in the cutoff at 1000). It is now from an
+  inverted Anscombe-Glynn transformation. Data with more than 1000 timepoints
+  may have fewer components selected.
+* `pscrub()`: if no component has high kurtosis, the component with the 
+  highest kurtosis is now always used. Before, this was only so for PCA 
+  without component detrending; ICA, and PCA with component detrending, 
+  flagged nothing. Such data now have volumes flagged.
+* `pscrub()`: columns with a median absolute deviation of zero are masked out
+  with a warning (`mask` value -2), instead of causing an error.
+* `pscrub()`: if PESEL estimates no components, two are used, as when it 
+  estimates one.
+* `pscrub()`: the sign of a PC may differ from before. Leverage and flags are
+  not affected.
+* `DVARS()`: `cutoff_DPD=NULL` and/or `cutoff_ZD=NULL` now work. With one 
+  `NULL`, `outlier_flag` was the numeric measure rather than flags.
+* `DVARS()`: stops if `normalize=TRUE` and the data are already centered, 
+  instead of returning meaningless `D` and `DVARS`. Stops if there are missing
+  values.
+* `leverage()`: `are_norm=TRUE` returned one value per component instead of 
+  one per observation.
+* `summary()` of a result now returns a summary object, and `print()` prints
+  it as text. Before, both drew the plot (`print()` drew it twice). Use 
+  `plot()` for the plot.
+
+Other fixes:
+
+* `pscrub()`, `rob_stabilize()`: the state of the caller's random number 
+  generator is restored after a seed is set. Before, calling `pscrub()` reset 
+  the caller's stream of random numbers.
+* `pscrub()`: `seed` now covers the simulation of the kurtosis cutoff too 
+  (new `seed` argument to `high_kurtosis()`).
+* `pscrub()`: `cutoff` does not have to be a whole number. `kurt_quantile` 
+  must be at least 0 and less than 1.
+* `pscrub()`: the warning about a missing intercept in `nuisance` is given if 
+  any column is not centered, rather than only if none is.
+* `FD()`: arguments are validated, with informative errors: invalid units, a 
+  TR too long for the respiratory filter, `lag`, and `detrend=0`.
+* `flags2spikes()`: no warnings when nothing is flagged; logical flags must 
+  have length `n_time`.
+* `plot()`: `main` and `sub` no longer error, and `ylab` is no longer ignored.
+  The legend is shown by default if two measures are plotted (`DVARS`).
+* `artifact_images()`: removed `use_dt`, which had no effect.
+* `rob_stabilize()` always returns a plain vector.
+* `high_kurtosis()` stops if the components have fewer than five observations.
+* `flags_to_nuis_spikes()`, `scrub()` and `scrub_xifti()` give a standard 
+  deprecation warning.
+* (Internal) `pscrub_multi()`: a separate ICA is computed for each number of 
+  components, returned as `ICA` and `ICA2`; `measure_info` follows the order 
+  of `projection`; and `plot()` dispatches for its results.
+
+Speed and memory:
+
+* `pscrub()`: PESEL is computed in the package (about 5 times faster; same 
+  result as `pesel`, which is now only suggested); the PCA uses `eigen()` on 
+  the T x T cross-product; with `get_dirs=TRUE` the directions are computed 
+  for the PCs which are kept, without the SVD of the whole data matrix (about
+  4 times faster); the check for missing values is about 30 times faster; 
+  centering and scaling are done in blocks of columns; with `full_PCA`, only 
+  the PCs which can be used are detrended.
+* `DVARS()`: computed in blocks of columns (about 4 times faster, and no 
+  full-size copies of the data).
+* `leverage()`: does not form the n x n hat matrix.
+* `high_kurtosis()`: the simulation uses `rnorm()`; `MASS` is no longer 
+  imported.
+
+Documentation: corrected to match the code (return values, `mask` values, 
+classes, units of the FD cutoff), and stale references removed. aCompCor, 
+detrending and nuisance regression are in `fMRItools`.
+
 # 0.15.1
 
 * `DVARS()`: fix the sign of the ZD z-score so that it matches Afyouni and

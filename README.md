@@ -13,10 +13,11 @@ coverage](https://codecov.io/gh/mandymejia/fMRIscrub/branch/master/graph/badge.s
 <!-- badges: end -->
 
 `fMRIscrub` is a collection of routines for data-driven scrubbing
-(projection scrubbing and DVARS), motion scrubbing, and other fMRI
-denoising strategies such as anatomical CompCor, detrending, and
-nuisance regression. Projection scrubbing is also applicable to other
-outlier detection tasks involving high-dimensional data.
+(projection scrubbing and DVARS) and motion scrubbing (framewise
+displacement). Projection scrubbing is also applicable to other outlier
+detection tasks involving high-dimensional data. Other fMRI denoising
+strategies such as anatomical CompCor, detrending, and nuisance
+regression are in `fMRItools`.
 
 This package builds off of
 [`fMRItools`](https://github.com/mandymejia/fMRItools), which collects

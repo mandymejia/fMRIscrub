@@ -16,7 +16,7 @@ FD(
 )
 }
 \arguments{
-\item{X}{An \eqn{N} by \eqn{6} matrix in which the first three columns represent the
+\item{X}{An \eqn{N} by \eqn{6} numeric matrix (\eqn{N} timepoints) in which the first three columns represent the
 translational RPs (\code{trans_units}), and the second three columns represent
 the rotational RPs (\code{rot_units}). If \code{rot_units} measures an angle,
 it will be converted to \code{trans_units} by measuring displacement on a
@@ -24,7 +24,8 @@ sphere of radius \code{brain_radius} \code{trans_units}.
 
 Alternatively, this can be the file path to an \eqn{N} by \eqn{6} matrix which can be
 read with \code{\link[utils]{read.table}} (fields separated by white-space; no
-header).}
+header). If there are more than six columns, only the first six are used,
+with a warning.}
 
 \item{trans_units}{\code{"mm"} for millimeters (default), \code{"cm"}
 for centimeters, or \code{"in"} for inches.}
@@ -43,7 +44,8 @@ If \code{rot_units} does not measure an angle, this argument is ignored.}
 
 \item{detrend}{Detrend each RP with the DCT before computing FD?
 Default: \code{FALSE}. Can be a number of DCT bases to use, or \code{TRUE}
-to use 4.}
+to use 4. \code{0} is the same as \code{FALSE}. See
+\code{\link[fMRItools]{dct_bases}}.}
 
 \item{TR_for_resp_filt}{Filter out the respiratory frequency? If so, provide
 the temporal resolution (TR) in seconds, which is needed to calculate the
@@ -55,27 +57,34 @@ as well as artifactual variance in the phase encode direction at the
 respiratory frequency. They propose applying a notch filter to the RPs to
 remove variance within the frequency range of respiration; in particular,
 Fair et al. (2020) used a second-order IIR filter between 0.31 and 0.43 Hz.
-Here, we use a 0.31-0.43 Hz Chebyshev Type II stop-gap filter, with 20 dB
-stopband ripple, from the \code{gsignal} package.
+Here, we use a 0.31-0.43 Hz Chebyshev Type II band-stop filter, with 20 dB
+stopband ripple, from the \code{gsignal} package. The filter can only be
+used if the TR is less than 1.16 s: for a longer TR, 0.43 Hz is above the
+highest frequency in the data (the Nyquist frequency), and an error will
+occur.
 
 The filter will be applied after any detrending. If filtering, consider
 adjusting \code{cutoff} because the baseline FD value will be lowered. Pham
-(2023) used 0.2 mm.}
+et al. (2023) used 0.2 mm.}
 
 \item{lag}{The difference of indices between which to calculate change in
 position. Default: \code{1} (the previous timepoint). Changing this
 argument sets \eqn{\Delta x_i = x_{i-lag} - x_i} (and similarly for the
-other RPs).}
+other RPs). Must be a whole number from 1 to \eqn{N-1}.}
 
-\item{cutoff}{FD values higher than this will be flagged. Default: \code{.4}.}
+\item{cutoff}{FD values higher than this will be flagged. It is in the
+units of \code{trans_units}, like the FD values. Default: \code{.4},
+which is meant for millimeters: change it if \code{trans_units} is not
+\code{"mm"} (e.g. \code{.04} for centimeters). Use \code{NULL} to not
+flag outliers.}
 }
 \value{
-A list with components
+A \code{"IDvols_FD"} object, i.e. a list with components
 \describe{
-\item{measure}{A length \eqn{N} vector of FD values in \code{trans_units}.}
-\item{measure_info}{"FD"}
-\item{outlier_cutoff}{\code{cutoff}}
-\item{outlier_flag}{A length-N logical vector, where \code{TRUE} indicates suspected outlier presence.}
+\item{measure}{A length \eqn{N} vector of FD values in \code{trans_units}. The first \code{lag} values are zero.}
+\item{measure_info}{\code{c(type="FD", units=trans_units)}}
+\item{outlier_cutoff}{\code{cutoff}. Omitted if \code{cutoff} is \code{NULL}.}
+\item{outlier_flag}{A length-N logical vector, where \code{TRUE} indicates suspected outlier presence. Omitted if \code{cutoff} is \code{NULL}.}
 }
 }
 \description{

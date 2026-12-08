@@ -23,65 +23,55 @@
 #'  }
 #' 
 #'  where \eqn{k} is the number of components determined by PESEL, and \eqn{k2}
-#'  is the number of principal components with above-average variance.
+#'  is the number of principal components with above-average variance. If none
+#'  of the components has high kurtosis, the one with the highest kurtosis is
+#'  used.
 #'  
 #'  Use \code{"all"} to use all projection methods. Default: \code{"ICA_kurt"}.
-#' @return A \code{"pscrub_multi"} object, i.e. a list with components
+#' @return A \code{"IDvols_projection_multi"} object, i.e. a list with components
 #' \describe{
-#'  \item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}.}
-#'  \item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used.}
-#'  \item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage).}
-#'  \item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence.}
+#'  \item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}, in the same order.}
+#'  \item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used, in the same order.}
+#'  \item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage). Omitted if \code{get_outliers} is \code{FALSE}.}
+#'  \item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence. Omitted if \code{get_outliers} is \code{FALSE}.}
 #'  \item{mask}{
-#'    A length \eqn{P} numeric vector corresponding to the data locations in \code{X}. Each value indicates whether the location was masked:
+#'    A length \eqn{V} numeric vector corresponding to the data locations (columns) in \code{X}. Each value indicates whether the location was masked:
 #'    \describe{
 #'      \item{1}{The data location was not masked out.}
-#'      \item{-1}{The data location was masked out, because it had at least one \code{NA} or \code{NaN} value.}
-#'      \item{-2}{The data location was masked out, because it was constant.}
+#'      \item{-1}{The data location was masked out, because it had at least one \code{NA}, \code{NaN} or infinite value.}
+#'      \item{-2}{The data location was masked out, because it was constant, or (if \code{scale}) because its median absolute deviation was zero.}
 #'    }
 #'  }
 #'  \item{PCA}{
 #'    This will be a list with components:
 #'    \describe{
 #'      \item{U}{The \eqn{T} by \eqn{Q} PC score matrix.}
-#'      \item{D}{The standard deviation of each PC.}
-#'      \item{V}{The \eqn{P} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
-#'      \item{kurt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating scores of high kurtosis.}
-#'      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
-#'      \item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#'      \item{highkurt_dt}{The length \code{Q} logical vector indicating detrended scores of high kurtosis.}
+#'      \item{D}{The singular value of each PC.}
+#'      \item{V}{The \eqn{V_{in-mask}} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
 #'      \item{nPCs_PESEL}{The number of PCs selected by PESEL.}
 #'      \item{nPCs_avgvar}{The number of above-average variance PCs.}
+#'      \item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if a PCA projection with kurtosis selection was used.}
+#'      \item{highkurt}{The length \eqn{Q} logical vector indicating scores of high kurtosis. Included only if a PCA projection with kurtosis selection was used.}
+#'      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
+#'      \item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+#'      \item{highkurt_dt}{The logical vector indicating detrended scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 #'    }
-#'    where \code{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used). 
+#'    where \eqn{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used). 
+#'    If \code{full_PCA}, \code{U}, \code{D} and \code{V} have all \eqn{T} PCs instead.
 #'    If PCA was not used, all entries except \code{nPCs_PESEL} and/or \code{nPCs_avgvar} will not be included, depending on which
 #'    method(s) was used to select the number of PCs.
 #'  }
-#  \item{fusedPCA}{
-#    If fusedPCA was used, this will be a list with components:
-#    \describe{
-#      \item{U}{The \eqn{T} by \eqn{Q} PC score matrix.}
-#      \item{D}{The standard deviation of each PC.}
-#      \item{V}{The \eqn{P} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}}
-#      \item{kurt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#      \item{highkurt}{The length \code{Q} logical vector indicating scores of high kurtosis.}
-#      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
-#      \item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#      \item{highkurt_dt}{The length \code{Q} logical vector indicating detrended scores of high kurtosis. Included only if components were mean- or variance-detrended.}
-#    }
-#  }
 #'  \item{ICA}{
 #'    If ICA with the number of components from PESEL was used (\code{"ICA"} 
 #'    or \code{"ICA_kurt"}), this will be a list with components:
 #'    \describe{
-#'      \item{S}{The \eqn{P} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}} 
+#'      \item{S}{The \eqn{V_{in-mask}} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}} 
 #'      \item{M}{The \eqn{T} by \eqn{Q} mixing matrix.}
-#'      \item{kurt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating mixing scores of high kurtosis.}
+#'      \item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if an ICA projection with kurtosis selection was used.}
+#'      \item{highkurt}{The length \eqn{Q} logical vector indicating mixing scores of high kurtosis. Included only if an ICA projection with kurtosis selection was used.}
 #'      \item{M_dt}{Detrended components of \code{M}. Included only if components were mean- or variance-detrended.}
-#'      \item{kurt_dt}{The length \code{Q} numeric vector giving the kurtosis values for each component.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
+#'      \item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+#'      \item{highkurt_dt}{The logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 #'    }
 #'  }
 #'  \item{ICA2}{
