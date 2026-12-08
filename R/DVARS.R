@@ -139,11 +139,11 @@ DVARS <- function(
     measure_info = setNames("DVARS", "type")
   )
 
-  if ((!is.null(cutoff)) || (!all(vapply(cutoff, is.null, FALSE)))) {
-    cutoff <- cutoff[!vapply(cutoff, is.null, FALSE)]
+  cutoff <- cutoff[!vapply(cutoff, is.null, FALSE)]
+  if (length(cutoff) > 0) {
     cutoff <- setNames(as.numeric(cutoff), names(cutoff))
     out$outlier_cutoff <- cutoff
-    out$outlier_flag <- out$measure[,names(cutoff)]
+    out$outlier_flag <- out$measure[, names(cutoff), drop=FALSE]
     for (dd in seq(ncol(out$outlier_flag))) {
       out$outlier_flag[,dd] <- out$outlier_flag[,dd] > cutoff[colnames(out$outlier_flag)[dd]]
     }

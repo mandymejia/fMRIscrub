@@ -7,3 +7,18 @@ test_that("leverage(are_norm=TRUE) gives one value per observation", {
   expect_length(lev, 50)
   expect_equal(lev, leverage(U, are_norm=FALSE)$meas, tolerance=1e-12)
 })
+
+test_that("DVARS handles NULL cutoffs", {
+  dv <- DVARS(Dat1)
+  # Neither cutoff: no flags, no error.
+  dv0 <- DVARS(Dat1, cutoff_DPD=NULL, cutoff_ZD=NULL)
+  expect_null(dv0$outlier_cutoff)
+  expect_null(dv0$outlier_flag)
+  expect_equal(dv0$measure, dv$measure)
+  # One cutoff: a one-column logical data.frame equal to that column of the default.
+  dvZ <- DVARS(Dat1, cutoff_DPD=NULL)
+  expect_identical(names(dvZ$outlier_cutoff), "ZD")
+  expect_identical(dvZ$outlier_flag, dv$outlier_flag["ZD"])
+  dvD <- DVARS(Dat1, cutoff_ZD=NULL)
+  expect_identical(dvD$outlier_flag, dv$outlier_flag["DPD"])
+})

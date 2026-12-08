@@ -287,7 +287,16 @@ plot_IDvols_wrapper <- function(x, title=NULL, ...){
       as.character(ifelse("name" %in% names(x$measure_info), x$measure_info["name"], x$measure_info["type"]))
     )
   }
-  if (mtype == "DVARS") { meas <- meas[,c("DPD", "ZD")] }
+  if (mtype == "DVARS") {
+    # Plot DPD and ZD. If only one of them has a cutoff, plot only that one, so
+    #   that its cutoff is not also drawn for the other.
+    dv_meas <- c("DPD", "ZD")
+    if (any(dv_meas %in% names(x$outlier_cutoff))) {
+      dv_meas <- dv_meas[dv_meas %in% names(x$outlier_cutoff)]
+    }
+    meas <- meas[, dv_meas, drop=FALSE]
+    x$outlier_cutoff <- x$outlier_cutoff[dv_meas[dv_meas %in% names(x$outlier_cutoff)]]
+  }
 
   # Cutoff
   if (all(is.na(x$outlier_cutoff))) {
