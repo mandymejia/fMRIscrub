@@ -349,3 +349,21 @@ test_that("each projection in pscrub_multi matches pscrub alone", {
   expect_null(ps2$ICA2)
   expect_identical(ps2$ICA$S, psm$ICA2$S)
 })
+
+test_that("columns with NA, NaN or infinite values are masked out", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  Xb <- X
+  Xb[5, 2] <- NA; Xb[9, 30] <- NaN; Xb[1, 77] <- Inf; Xb[70, 100] <- -Inf
+  Xb[3, 120] <- Inf; Xb[4, 120] <- -Inf; Xb[10, 151] <- NA; Xb[11, 151] <- Inf
+  bad <- c(2, 30, 77, 100, 120, 151)
+  expect_warning(
+    ps <- pscrub(Xb, "PCA"), 
+    "Removing 6 columns with at least one NA, NaN, or infinite value \\(out of 151\\)"
+  )
+  expect_identical(which(ps$mask == -1), as.integer(bad))
+  expect_true(all(ps$mask[-bad] == 1))
+  expect_equal(ps$measure, pscrub(X[, -bad], "PCA")$measure)
+  # Integer and logical data
+  Xi <- matrix(as.integer(round(X)), nrow(X)); Xi[2, 3] <- NA
+  expect_identical(which(suppressWarnings(pscrub(Xi, "PCA"))$mask == -1), 3L)
+})

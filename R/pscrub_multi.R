@@ -129,7 +129,10 @@ pscrub_multi = function(
   if (verbose) { cat("Checking for missing, infinite, and constant data.\n") }
   X <- as.matrix_ifti(X, verbose=verbose); class(X) <- "numeric"
   V0_ <- ncol(X)
-  X_NA_mask <- apply(X, 2, function(x){any(x %in% c(NA, NaN, -Inf, Inf))})
+  # A column sum is `NA`, `NaN` or infinite if and only if a value in the
+  #   column is. (A sum of finite values could only overflow to `Inf` at about
+  #   1e308.)
+  X_NA_mask <- !is.finite(colSums(X))
   if (any(X_NA_mask)) {
     if (all(X_NA_mask)) { stop("All data columns have at least one NA, NaN, or infinte value. None of these are allowed.\n") }
     warning(
