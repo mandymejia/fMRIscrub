@@ -173,18 +173,11 @@ IDvols_plot <- function(
   }
 
   # Get labels.
-  main <- ifelse("main" %in% names(gg_args), as.character(args$main), "Leverage")
-  sub <- ifelse(
-    "sub" %in% names(gg_args),
-    as.character(args$sub),
-    ifelse(
-      id_outs,
-      ifelse(length(drop_line) < 1, "No outliers detected.", ""),
-      "(No outlier thresholding performed)"
-    )
-  )
+  # The title and subtitle are only added if provided.
+  main <- if ("main" %in% names(gg_args)) { as.character(gg_args$main) } else { NULL }
+  sub <- if ("sub" %in% names(gg_args)) { as.character(gg_args$sub) } else { NULL }
   xlab <- ifelse("xlab" %in% names(gg_args), as.character(gg_args$xlab), "Index (Time Point)")
-  ylab <- ifelse("ylab" %in% names(gg_args), as.character(gg_args$ylab), paste0("Leverage", ifelse(log_y, " (log", "")))
+  ylab <- ifelse("ylab" %in% names(gg_args), as.character(gg_args$ylab), paste0("Leverage", ifelse(log_y, " (log)", "")))
   legend.position <- ifelse("legend.position" %in% names(gg_args), as.character(gg_args$legend.position), "right")
   alpha <- ifelse("alpha" %in% names(gg_args), as.numeric(gg_args$alpha), 1)
 
@@ -237,17 +230,18 @@ IDvols_plot <- function(
     plt <- plt + ggplot2::geom_point(data=meas, ggplot2::aes(x=idx, y=measure, color=name), alpha=alpha)
   } else if (geom == "line") {
     plt <- plt + ggplot2::geom_line(data=meas, ggplot2::aes(x=idx, y=measure, color=name), alpha=alpha)
-  } else { stop() }
+  } else { stop("`geom` must be \"point\" or \"line\".") }
   plt <- plt + ggplot2::scale_color_manual(values=colors, labels=name)
 
   # Use an optimal spacing between the x-ticks.
   xticks_width <- c(1, 2, 2.5, 3, 5)
   xticks_width <- c(xticks_width, xticks_width*10, xticks_width*100,
     xticks_width*1000, xticks_width*10000, xticks_width*100000)
-  xticks_width <- max(xticks_width[xticks_width*2 < T_*.9])
+  # (For very few timepoints, none of these fit: use a width of one.)
+  xticks_width <- max(c(1, xticks_width[xticks_width*2 < T_*.9]))
   xticks <- c(seq(from=0, to=floor(T_*.9), by=xticks_width), T_)
 
-  plt <- plt + ggplot2::labs(y=ylab, x=xlab, color="Method") +
+  plt <- plt + ggplot2::labs(y=ylab, x=xlab, color="Method", title=main, subtitle=sub) +
     cowplot::theme_cowplot() +
     #coord_cartesian(xlim=c(0, floor(max(d$index)*1.02)), ylim=c(0, ylim_max*1.2)) + #fix this line
     ggplot2::theme(
@@ -312,18 +306,17 @@ plot_IDvols_wrapper <- function(x, title=NULL, ...){
     ylim_min <- min(0, min(meas)); ylim_max <- max(meas)
   }
 
-  # Make the plot
-  if ("legend.position" %in% names(gg_args)) {
-    plt <- IDvols_plot(
+  # Make the plot. The y-axis label and legend position have defaults here, 
+  #   which arguments in `...` override.
+  if (!("ylab" %in% names(gg_args))) { gg_args$ylab <- mtype }
+  if (!("legend.position" %in% names(gg_args))) { gg_args$legend.position <- "none" }
+  plt <- do.call(IDvols_plot, c(
+    list(
       meas, cut, flag_intersect=(mtype=="DVARS"), 
-      ylab=mtype, ylim_min=ylim_min, ylim_max=ylim_max, ...
-    )
-  } else {
-    plt <- IDvols_plot(
-      meas, cut, legend.position="none", flag_intersect=(mtype=="DVARS"), 
-      ylab=mtype, ylim_min=ylim_min, ylim_max=ylim_max, ...
-    )
-  }
+      ylim_min=ylim_min, ylim_max=ylim_max
+    ), 
+    gg_args
+  ))
 
   # Add title.
   if(!is.null(title)){

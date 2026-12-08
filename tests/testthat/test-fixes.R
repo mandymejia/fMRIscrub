@@ -515,3 +515,31 @@ test_that("artifact_images works, without `use_dt`", {
   # Needs directions
   expect_error(artifact_images(suppressWarnings(pscrub(X, "PCA"))), "get_dirs=TRUE")
 })
+
+test_that("plot labels can be set", {
+  skip_if_not_installed("ggplot2"); skip_if_not_installed("cowplot")
+  X <- Dat1[seq(70), seq(800, 950)]
+  ps <- pscrub(X, "PCA")
+  # Defaults
+  p0 <- plot(ps)
+  expect_s3_class(p0, "ggplot")
+  expect_identical(p0$labels$y, "Leverage")
+  expect_identical(p0$labels$x, "Index (Time Point)")
+  expect_null(p0$labels$title)
+  # `main`, `sub`, `xlab`, `ylab`. (`main` and `sub` errored; `ylab` was ignored.)
+  p <- plot(ps, main="My title", sub="My subtitle", xlab="Volume", ylab="Lev.")
+  expect_identical(p$labels$title, "My title")
+  expect_identical(p$labels$subtitle, "My subtitle")
+  expect_identical(p$labels$x, "Volume")
+  expect_identical(p$labels$y, "Lev.")
+  expect_silent(ggplot2::ggplot_build(p))
+  # Other classes
+  expect_identical(plot(DVARS(Dat1), ylab="DPD and ZD", main="A")$labels$y, "DPD and ZD")
+  set.seed(0)
+  fd <- FD(matrix(cumsum(rnorm(600, sd=.05)), 100))
+  expect_identical(plot(fd)$labels$y, "FD")
+  expect_identical(plot(fd, ylab="FD (mm)")$labels$y, "FD (mm)")
+  # Very few timepoints
+  expect_silent(ggplot2::ggplot_build(plot(FD(matrix(c(0, .1), 2, 6)))))
+  expect_error(IDvols_plot(data.frame(a=1:5), geom="bar"), "`geom` must be")
+})
