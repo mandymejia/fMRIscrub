@@ -94,19 +94,27 @@ DVARS <- function(
 
   cutoff <- list(DVARS=cutoff_DVARS, DPD=cutoff_DPD, ZD=cutoff_ZD)
 
+  # Work on blocks of columns, so that no copy of the whole of `X` is made.
+  col_blocks <- function(cols){ split(cols, ceiling(seq_along(cols) / 2000)) }
+  cols <- seq(N_)
+  X_mean <- NULL; X_scale <- 1
+
   if (normalize) {
     # Normalization procedure from original DVARS paper and code.
     # Remove voxels of zeros (assume no NaNs or NAs)
-    bad <- apply(X == 0, 2, all)
+    bad <- unlist(lapply(col_blocks(cols), function(cc){
+      colSums(X[, cc, drop=FALSE] != 0) == 0
+    }), use.names=FALSE)
     if(any(bad)){
       if(verbose){ print(paste0('Zero voxels removed: ', sum(bad))) }
-      X <- X[,!bad]
-      N_ <- ncol(X)
+      cols <- cols[!bad]
+      N_ <- length(cols)
     }
-    
+
     # Scale the entire image so that the median average of the voxels is 100.
-    X_med <- median(apply(X, 2, mean))
-    if (X_med <= sqrt(.Machine$double.eps) * sqrt(mean(X^2))) {
+    X_mean <- colMeans(X)
+    X_med <- median(X_mean[cols])
+    if (X_med <= sqrt(.Machine$double.eps) * max(abs(range(X)))) {
       stop(
         "`normalize=TRUE` scales the data by the median of the mean image, ",
         "but that is ", signif(X_med, 3), ", which is zero or negative ",
@@ -115,32 +123,37 @@ DVARS <- function(
         "centered."
       )
     }
-    X <- X / X_med * 100
-
-    # Center each voxel on its mean.
-    X <- t(t(X) - apply(X, 2, mean))
+    X_scale <- 100 / X_med
+    # Then center each voxel on its mean. Both are done block by block, below.
   }
 
   # compute D/DVARS
-  A_3D <- X^2
-  Diff <- X[2:T_,] - X[1:(T_-1),]
-  D_3D <- (Diff^2)/4
-  A <- apply(A_3D, 1, mean)
-  D <- apply(D_3D, 1, mean)
+  # `A` is the mean square of each volume; only its mean is needed.
+  # `D` is the mean square of each half difference between volumes.
+  A_sum <- 0; D_sum <- numeric(T_ - 1)
+  for (cc in col_blocks(cols)) {
+    Xcc <- X[, cc, drop=FALSE]
+    if (normalize) { Xcc <- (Xcc - rep(X_mean[cc], each=T_)) * X_scale }
+    A_sum <- A_sum + sum(Xcc^2)
+    D_sum <- D_sum + rowSums((Xcc[-1,,drop=FALSE] - Xcc[-T_,,drop=FALSE])^2)
+  }
+  rm(X, Xcc)
+  A_mean <- A_sum / (T_ * N_)
+  D <- D_sum / N_ / 4
   DVARS_ <- 2*sqrt(D) # == sqrt(apply(Diff^2, 1, mean))
 
   # compute DPD
-  DPD <- (D - median(D))/mean(A) * 100
+  DPD <- (D - median(D))/A_mean * 100
 
   # compute z-scores based on X^2 dist.
   DV2 <- 4*D # == DVARS^2
   mu_0 <- median(DV2) # pg 305
   sigma_0 <- sd_hIQR(DV2, d=3) # pg 305: cube root power trans
   v <- 2*mu_0^2/sigma_0^2
-  X <- v/mu_0 * DV2 # pg 298: ~X^2(v=2*mu_0^2/sigma_0^2)
+  X2 <- v/mu_0 * DV2 # pg 298: ~X^2(v=2*mu_0^2/sigma_0^2)
   # Upper-tail p-value: small when DVARS is high.
   #   (`Pval = chi2cdf(X, nu, 'upper')` in DVARSCalc.m.)
-  P <- pchisq(X, v, lower.tail=FALSE)
+  P <- pchisq(X2, v, lower.tail=FALSE)
   # Z-score that rises with DVARS: the normal quantile with the same
   #   upper-tail p-value. (`NDVARS_X2 = -norminv(Pval)` in DVARSCalc.m.)
   ZD <- -qnorm(P)
@@ -148,7 +161,7 @@ DVARS <- function(
   #   use the normal approximation to the chi-square, (X - v)/sqrt(2v), which
   #   equals (DV2 - mu_0)/sigma_0. (`NDVARS_X20`, used only for the infs.)
   ZD_inf <- is.infinite(ZD)
-  ZD[ZD_inf] <- ((X - v) / sqrt(2*v))[ZD_inf]
+  ZD[ZD_inf] <- ((X2 - v) / sqrt(2*v))[ZD_inf]
 
   out <- list(
     measure = data.frame(D=c(0,D), DVARS=c(0,DVARS_), DPD=c(0,DPD), ZD=c(0,ZD)),
