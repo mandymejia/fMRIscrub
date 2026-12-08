@@ -473,3 +473,23 @@ test_that("only the PCs which can be used are detrended", {
   expect_equal(psf$measure, ps$measure, tolerance=1e-8)
   expect_identical(psf$outlier_flag, ps$outlier_flag)
 })
+
+test_that("leverage is the diagonal of the hat matrix", {
+  set.seed(0)
+  C <- matrix(rnorm(80*6), 80) %*% matrix(rnorm(36), 6) # correlated columns
+  lev <- leverage(C)$meas
+  H <- C %*% solve(crossprod(C)) %*% t(C)
+  expect_equal(lev, diag(H), tolerance=1e-10)
+  expect_equal(lev, diag(fMRItools::hat_matrix(C)), tolerance=1e-10)
+  expect_equal(sum(lev), 6)
+  expect_true(all(lev >= 0 & lev <= 1))
+  # Rank-deficient: a repeated column adds nothing.
+  expect_equal(leverage(cbind(C, C[, 1]))$meas, lev, tolerance=1e-10)
+  # One component
+  expect_equal(leverage(C[, 1, drop=FALSE])$meas, C[, 1]^2 / sum(C[, 1]^2), tolerance=1e-10)
+  # Cutoff and flags
+  out <- leverage(C, median_cutoff=2)
+  expect_equal(out$cut, 2 * median(lev))
+  expect_identical(out$flag, lev > 2 * median(lev))
+  expect_named(leverage(C), "meas")
+})

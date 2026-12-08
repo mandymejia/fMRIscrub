@@ -16,14 +16,19 @@
 #'  \code{!is.null(median_cutoff)}, \code{"cut"} and \code{"flag"} are omitted.
 #'  
 #' @importFrom stats median
-#' @importFrom fMRItools hat_matrix
 #' 
 #' @export
 leverage <- function(Comps, are_norm=FALSE, median_cutoff=NULL){
   lev <- if (are_norm) {
     rowSums(Comps^2)
   } else {
-    diag(hat_matrix(Comps))
+    # The leverages are the diagonal of the hat matrix, Q Q', where Q is an 
+    #   orthonormal basis for the columns of `Comps`. They are the row sums of
+    #   squares of Q, so the n by n hat matrix itself is not needed.
+    Comps <- as.matrix(Comps)
+    if (anyNA(Comps)) { stop("`Comps` contains NA values.") }
+    Comps_qr <- qr(Comps)
+    rowSums(qr.Q(Comps_qr)[, seq_len(Comps_qr$rank), drop=FALSE]^2)
   }
 
   out <- list(meas=lev)
