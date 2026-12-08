@@ -448,7 +448,9 @@ pscrub_multi = function(
     }
 
     if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
-      out$ICA[c("kurt", "highkurt")] <- high_kurtosis(out$ICA$M, kurt_quantile=kurt_quantile, seed=seed)
+      out$ICA[c("kurt", "highkurt")] <- high_kurtosis(
+        out$ICA$M, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+      )
     }
 
     if(!get_dirs){ out$ICA$S <- NULL }
@@ -459,7 +461,9 @@ pscrub_multi = function(
       out$PCA$U_dt <- apply(
         out$PCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
-      out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed)
+      out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
+        out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+      )
     }
     # if (!is.null(out$fusedPCA$U)) { 
     #   out$fusedPCA$U_dt <- apply(
@@ -471,7 +475,9 @@ pscrub_multi = function(
       out$ICA$M_dt <- apply(
         out$ICA$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
-      out$ICA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$ICA$M_dt, kurt_quantile=kurt_quantile, seed=seed)
+      out$ICA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
+        out$ICA$M_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
+      )
     }
   }
 
@@ -493,23 +499,18 @@ pscrub_multi = function(
     highkurt_ii <- paste0("highkurt", ifelse(comps_dt, "_dt", ""))
 
     # Make projection.
-    Comps_ii <- switch(proj_ii,
-      PCA = seq(out$PCA$nPCs_PESEL),
-      PCA_kurt = which(out$PCA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      PCA2 = seq(out$PCA$nPCs_avgvar),
-      PCA2_kurt = which(out$PCA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)]),
-      #fusedPCA = seq(out$PCA$nPCs_PESEL),
-      #fusedPCA_kurt = which(out$fusedPCA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      #fusedPCA2 = seq(out$PCA$nPCs_avgvar),
-      #fusedPCA2_kurt = which(out$fusedPCA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)]),
-      ICA = seq(out$PCA$nPCs_PESEL),
-      ICA_kurt = which(out$ICA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      ICA2 = seq(out$PCA$nPCs_avgvar),
-      ICA2_kurt = which(out$ICA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)])
-    )
+    nComps_ii <- ifelse(grepl("2", proj_ii), out$PCA$nPCs_avgvar, out$PCA$nPCs_PESEL)
+    if (grepl("kurt", proj_ii)) {
+      Comps_ii <- highkurt_comps(
+        out[[base_ii]][[paste0("kurt", ifelse(comps_dt, "_dt", ""))]],
+        out[[base_ii]][[highkurt_ii]], nComps_ii
+      )
+    } else {
+      Comps_ii <- seq(nComps_ii)
+    }
 
     if (grepl("kurt", proj_ii) && length(Comps_ii) < 1) {
-      # No high-kurtosis components: no outliers!
+      # No components with a kurtosis value (all were constant): no outliers!
       result_ii <- list(
         meas = rep(0, T_), 
         cut = NA, 

@@ -297,3 +297,29 @@ test_that("columns with a MAD of zero are masked out", {
   expect_silent(psn <- pscrub(Xm[, -c(3, 4)], "PCA", nuisance=NULL, scale=FALSE))
   expect_true(all(psn$mask == 1))
 })
+
+test_that("kurtosis-based projections select at least one component", {
+  expect_identical(highkurt_comps(c(.1, 2, .3, 5), c(FALSE, TRUE, FALSE, TRUE), 4), c(2L, 4L))
+  # None is high among the first three: use the one with the highest kurtosis.
+  expect_identical(highkurt_comps(c(.1, .2, .3, 5), c(FALSE, FALSE, FALSE, TRUE), 3), 3L)
+  expect_identical(highkurt_comps(c(-Inf, -Inf), c(FALSE, FALSE), 2), integer(0))
+
+  # Normal data with low-rank structure and no outliers: no component has high
+  #   kurtosis at the 0.999999 quantile, so the one with the highest is used.
+  set.seed(0)
+  X <- matrix(rnorm(60*400), 60) + matrix(rnorm(60*4), 60) %*% matrix(rnorm(4*400, sd=2), 4)
+  for (proj in c("PCA", if (requireNamespace("fastICA", quietly=TRUE)) "ICA")) {
+    for (dt in c(FALSE, TRUE)) {
+      ps <- pscrub(X, proj, kurt_quantile=.999999, comps_mean_dt=dt)
+      sub <- ps[[proj]]
+      kurt <- if (dt) sub$kurt_dt else sub$kurt
+      highkurt <- if (dt) sub$highkurt_dt else sub$highkurt
+      scores <- sub[[paste0(ifelse(proj=="PCA", "U", "M"), ifelse(dt, "_dt", ""))]]
+      expect_identical(which(highkurt), which.max(kurt))
+      # Leverage is that of the single component selected, so it sums to one.
+      expect_equal(ps$measure, leverage(scores[, which.max(kurt), drop=FALSE])$meas)
+      expect_equal(sum(ps$measure), 1)
+      expect_false(is.na(ps$outlier_cutoff))
+    }
+  }
+})
