@@ -140,8 +140,8 @@ pscrub_multi = function(
     )
     X <- X[,!X_const_mask,drop=FALSE]
   }
-  T_ <- nrow(X); V_ <- ncol(X)
-  if (T_ > V_) {
+  T_ <- nrow(X)
+  if (T_ > ncol(X)) {
     warning(
       "Data matrix has more rows than columns. Check that observations ",
       "are in rows and variables are in columns.\n"
@@ -261,7 +261,26 @@ pscrub_multi = function(
     # Center & scale here, rather than calling `fMRItools::scale_med`, to save memory.
     X <- t(X)
     if (center) { X <- X - c(rowMedians(X)) }
-    if (scale) { X <- X / (1.4826 * rowMedians(abs(X))) }
+    if (scale) {
+      X_mad <- 1.4826 * c(rowMedians(abs(X)))
+      # Columns with a MAD of zero cannot be scaled. This happens if a column 
+      #   has the same value at more than half of its observations. Mask these
+      #   columns out, like the constant columns.
+      X_mad0_mask <- X_mad <= 1e-8 * max(X_mad)
+      if (any(X_mad0_mask)) {
+        if (all(X_mad0_mask)) {
+          stop("All data columns have a median absolute deviation (MAD) of zero.\n")
+        }
+        warning(
+          "Removing ", sum(X_mad0_mask), " data columns (out of ", nrow(X), 
+          ") with a median absolute deviation (MAD) of zero.\n"
+        )
+        X <- X[!X_mad0_mask,,drop=FALSE]
+        X_mad <- X_mad[!X_mad0_mask]
+        out$mask[out$mask == 1][X_mad0_mask] <- -2
+      }
+      X <- X / X_mad
+    }
     X <- t(X)
   }
 

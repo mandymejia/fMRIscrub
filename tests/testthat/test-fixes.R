@@ -269,3 +269,31 @@ test_that("measure and measure_info are in the order of `projection`", {
     c("PCA", "PCA_kurt", "ICA", "ICA_kurt", "PCA2", "PCA2_kurt", "ICA2", "ICA2_kurt")
   )
 })
+
+test_that("columns with a MAD of zero are masked out", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  ps <- pscrub(X, "PCA", nuisance=NULL)
+  # Columns 7 and 20 take one value at more than half of their timepoints.
+  Xm <- X
+  Xm[1:40, 7] <- Xm[1, 7]; Xm[20:70, 20] <- Xm[20, 20]
+  expect_warning(
+    psm <- pscrub(Xm, "PCA", nuisance=NULL), 
+    "Removing 2 data columns \\(out of 151\\) with a median absolute deviation \\(MAD\\) of zero"
+  )
+  expect_identical(which(psm$mask == -2), c(7L, 20L))
+  expect_true(all(psm$mask[-c(7, 20)] == 1))
+  # The result is that for the data without those columns.
+  expect_equal(psm$measure, pscrub(X[, -c(7, 20)], "PCA", nuisance=NULL)$measure)
+  # Along with constant and NA columns
+  Xm[, 3] <- 5; Xm[2, 4] <- NA
+  psm2 <- suppressWarnings(pscrub(Xm, "PCA", nuisance=NULL))
+  expect_identical(psm2$mask[c(3, 4, 7, 20)], c(-2, -1, -2, -2))
+  expect_equal(sum(psm2$mask == 1), 147)
+  expect_equal(psm2$measure, pscrub(X[, -c(3, 4, 7, 20)], "PCA", nuisance=NULL)$measure)
+  # All columns
+  Xa <- X; Xa[1:40, ] <- 0
+  expect_error(suppressWarnings(pscrub(Xa, "PCA", nuisance=NULL)), "All data columns have a median absolute deviation")
+  # No scaling: no masking.
+  expect_silent(psn <- pscrub(Xm[, -c(3, 4)], "PCA", nuisance=NULL, scale=FALSE))
+  expect_true(all(psn$mask == 1))
+})
