@@ -128,3 +128,10 @@ test_that("the kurtosis cutoff for long components is accurate", {
   hk <- high_kurtosis(Comps, kurt_quantile=.99)
   expect_equal(mean(hk$high), .01, tolerance=.3)
 })
+
+test_that("high_kurtosis needs at least 5 observations", {
+  set.seed(0)
+  expect_error(high_kurtosis(matrix(rnorm(8), 4)), "at least 5 observations")
+  hk <- high_kurtosis(matrix(rnorm(10), 5))
+  expect_false(anyNA(hk$high))
+})

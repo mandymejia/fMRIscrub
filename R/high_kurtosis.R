@@ -74,6 +74,12 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
 
   Comps <- as.matrix(Comps)
   m <- nrow(Comps); n <- ncol(Comps)
+  if (m < 5) {
+    stop(
+      "The components have length ", m, ", but at least 5 observations are ",
+      "needed to identify high kurtosis."
+    )
+  }
 
   kurt <- apply(Comps, 2, kurtosis, type=1)
 
