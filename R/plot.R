@@ -309,7 +309,10 @@ plot_IDvols_wrapper <- function(x, title=NULL, ...){
   # Make the plot. The y-axis label and legend position have defaults here, 
   #   which arguments in `...` override.
   if (!("ylab" %in% names(gg_args))) { gg_args$ylab <- mtype }
-  if (!("legend.position" %in% names(gg_args))) { gg_args$legend.position <- "none" }
+  # Show the legend only if there is more than one measure to tell apart.
+  if (!("legend.position" %in% names(gg_args))) { 
+    gg_args$legend.position <- ifelse(ncol(meas) > 1, "right", "none")
+  }
   plt <- do.call(IDvols_plot, c(
     list(
       meas, cut, flag_intersect=(mtype=="DVARS"), 

@@ -543,3 +543,15 @@ test_that("plot labels can be set", {
   expect_silent(ggplot2::ggplot_build(plot(FD(matrix(c(0, .1), 2, 6)))))
   expect_error(IDvols_plot(data.frame(a=1:5), geom="bar"), "`geom` must be")
 })
+
+test_that("the legend is shown when there are two measures", {
+  skip_if_not_installed("ggplot2"); skip_if_not_installed("cowplot")
+  legend_pos <- function(p){ p$theme$legend.position }
+  dv <- DVARS(Dat1)
+  # DPD and ZD
+  expect_identical(legend_pos(plot(dv)), "right")
+  expect_identical(legend_pos(plot(dv, legend.position="bottom")), "bottom")
+  # One measure: no legend, as before.
+  expect_identical(legend_pos(plot(DVARS(Dat1, cutoff_DPD=NULL))), "none")
+  expect_identical(legend_pos(plot(pscrub(Dat1[seq(70), seq(800, 950)], "PCA"))), "none")
+})
