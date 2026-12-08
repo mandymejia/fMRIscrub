@@ -388,3 +388,16 @@ test_that("the PCA from the cross-product is the SVD of the data", {
   k <- ncol(psk$PCA$U)
   expect_equal(psk$measure, rowSums(sv$u[, seq(k)]^2), tolerance=1e-8)
 })
+
+test_that("the number of above-average variance PCs is the same for PCA and ICA", {
+  skip_if_not_installed("fastICA")
+  X <- Dat1[seq(70), seq(800, 950)]
+  # Reference: from the singular values of the processed data.
+  Xp <- fMRItools::scale_med(fMRItools::nuisance_regression(X, cbind(1, fMRItools::dct_bases(70, 4))))
+  d2 <- svd(Xp)$d^2
+  k <- sum(d2 > mean(d2))
+  expect_identical(ncol(pscrub(X, "PCA", PESEL=FALSE, kurt_quantile=0)$PCA$U), k)
+  # ICA alone: only the eigenvalues are computed.
+  expect_identical(ncol(pscrub(X, "ICA", PESEL=FALSE, kurt_quantile=0)$ICA$M), k)
+  expect_equal(pscrub_multi(X, "ICA2")$PCA$nPCs_avgvar, k)
+})

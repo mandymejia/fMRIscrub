@@ -391,7 +391,8 @@ pscrub_multi = function(
       out$PCA$nPCs_PESEL <- nPCs_PESEL
     }
     if (any(valid_projection_avgvar %in% projection)) {
-      eig <- svd(tcrossprod(X))$d
+      # Only the eigenvalues are needed.
+      eig <- eigen(tcrossprod(X), symmetric=TRUE, only.values=TRUE)$values
       out$PCA$nPCs_avgvar <- max(1, sum(eig > mean(eig)))
     }
   }
