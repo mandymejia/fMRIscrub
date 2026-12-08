@@ -174,3 +174,20 @@ test_that("the seed covers the simulated kurtosis cutoff", {
   set.seed(2); ps2 <- pscrub(X, "PCA", kurt_quantile=.9)
   expect_identical(ps1, ps2)
 })
+
+test_that("rob_stabilize returns a plain vector", {
+  set.seed(0)
+  x <- rnorm(150) + seq(150) / 50
+  for (a in list(c(TRUE, TRUE), c(TRUE, FALSE), c(FALSE, TRUE), c(FALSE, FALSE))) {
+    xs <- rob_stabilize(x, center=a[1], scale=a[2])
+    expect_true(is.numeric(xs) && is.null(dim(xs)) && is.null(attributes(xs)))
+    expect_length(xs, 150)
+    # `rescale=TRUE`: the original mean and variance are kept.
+    expect_equal(c(mean(xs), var(xs)), c(mean(x), var(x)))
+  }
+  # The trend is removed: no remaining correlation with time.
+  expect_gt(abs(cor(x, seq(150))), .5)
+  expect_lt(abs(cor(rob_stabilize(x), seq(150))), .05)
+  # A one-column matrix is accepted.
+  expect_identical(rob_stabilize(matrix(x)), rob_stabilize(x))
+})

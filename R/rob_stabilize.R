@@ -55,6 +55,7 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale=TRUE) {
   EPS <- 1e-6
 
+  x <- as.numeric(x)
   if (length(x) < 5) { warning("Timeseries too short to variance stabilize."); return(x) }
   if (any(is.na(x) | is.nan(x))) { stop("NA/NaN values in `x` are not supported.") }
   x_mean <- mean(x); x_var <- var(x)
@@ -80,7 +81,7 @@ rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale
 
   if (center > 0) {
     m <- as.numeric(rob_trend(x, nDCT=center, lmrob_method)$fitted.values)
-    x <- scale(x - m)
+    x <- as.numeric(scale(x - m))
   }
 
   const_mask <- abs(x) < EPS
@@ -91,7 +92,7 @@ rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale
     s <- sqrt(exp(s))
     if (any(s < EPS)) { stop("Error: near-constant variance detected.") } # TEMPORARY
     x[!const_mask] <- x[!const_mask] / s
-    x <- scale(x)
+    x <- as.numeric(scale(x))
   }
 
   if (rescale) { x <- (x * sqrt(x_var)) + x_mean }
