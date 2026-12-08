@@ -246,3 +246,26 @@ test_that("PESEL estimates of zero or one component are raised to two", {
   expect_warning(ps1 <- pscrub(X1, "PCA", kurt_quantile=0), "only one component. Using two")
   expect_identical(dim(ps1$PCA$U), c(40L, 2L))
 })
+
+test_that("measure and measure_info are in the order of `projection`", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  proj <- c("PCA2_kurt", "PCA", "PCA_kurt", "PCA2")
+  psm <- pscrub_multi(X, proj)
+  expect_identical(colnames(psm$measure), proj)
+  expect_identical(psm$measure_info$name, proj)
+  expect_identical(colnames(psm$outlier_flag), proj)
+  expect_identical(colnames(psm$outlier_cutoff), proj)
+  expect_identical(psm$measure_info$PESEL, c(FALSE, TRUE, TRUE, FALSE))
+  expect_identical(psm$measure_info$kurt, c(TRUE, FALSE, TRUE, FALSE))
+  # Same values whatever the order
+  psm2 <- pscrub_multi(X, rev(proj))
+  expect_identical(psm$measure[, rev(proj)], psm2$measure)
+  # "all" keeps the standard order.
+  skip_if_not_installed("fastICA")
+  psa <- pscrub_multi(X, "all")
+  expect_identical(psa$measure_info$name, colnames(psa$measure))
+  expect_identical(
+    psa$measure_info$name, 
+    c("PCA", "PCA_kurt", "ICA", "ICA_kurt", "PCA2", "PCA2_kurt", "ICA2", "ICA2_kurt")
+  )
+})

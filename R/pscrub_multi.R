@@ -183,7 +183,8 @@ pscrub_multi = function(
   base_projection <- unique(gsub("2", "", gsub("_kurt", "", projection)))
 
   # `out$measure_info` ---------------------------------------------------------
-  m_info <- data.frame(name = valid_projection[valid_projection %in% projection])
+  # Rows are in the order of `projection`, like the columns of `out$measure`.
+  m_info <- data.frame(name = projection)
   m_info$type <- "Leverage"
   m_info$projection <- gsub("2", "", gsub("_kurt", "", m_info$name))
   m_info$PESEL <- !grepl("2", m_info$name)
