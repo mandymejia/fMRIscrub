@@ -65,7 +65,7 @@
 #' }
 #'
 #' @importFrom utils read.table
-#' @importFrom fMRItools nuisance_regression dct_bases is_1
+#' @importFrom fMRItools nuisance_regression dct_bases is_1 is_posNum
 #' @export
 #' 
 #' @section References:
@@ -83,9 +83,12 @@ FD <- function(
   detrend=FALSE, TR_for_resp_filt=NULL,
   lag=1, cutoff=.4) {
 
-  if (is.character(X)) { X <- read.table(X) }
-  X <- as.matrix(X); stopifnot(is.matrix(X))
-  stopifnot(nrow(X) > 1); stopifnot(ncol(X) >= 6)
+  if (is.character(X) && length(X) == 1) { X <- read.table(X) }
+  X <- as.matrix(X)
+  if (!is.numeric(X)) { stop("`X` must be numeric.") }
+  if (anyNA(X)) { stop("`X` must not have `NA` or `NaN` values.") }
+  if (nrow(X) < 2) { stop("`X` must have at least two rows (timepoints).") }
+  if (ncol(X) < 6) { stop("`X` must have at least six columns (the RPs).") }
   if (ncol(X) > 6) { 
     warning(paste(
       "`X` has more than 6 columns.",
@@ -95,8 +98,27 @@ FD <- function(
     X <- X[,1:6]
   }
 
+  # Check the other arguments.
+  trans_units <- match.arg(trans_units, c("mm", "cm", "in"))
+  rot_units <- match.arg(rot_units, c("deg", "rad", "mm", "cm", "in"))
+  if (!is.null(brain_radius)) {
+    if (!is_posNum(brain_radius)) { stop("`brain_radius` must be a positive number.") }
+  }
+  if (!(is_1(lag, "numeric") && lag == round(lag) && lag >= 1 && lag < nrow(X))) {
+    stop("`lag` must be a whole number from 1 to `nrow(X) - 1`.")
+  }
+  if (isTRUE(detrend)) {
+    detrend <- 4
+  } else if (isFALSE(detrend) || identical(as.numeric(detrend), 0)) {
+    detrend <- 0
+  } else if (!(is_1(detrend, "numeric") && detrend == round(detrend) && detrend > 0)) {
+    stop("`detrend` must be `TRUE`, `FALSE`, or the number of DCT bases to use.")
+  }
+  if (!is.null(cutoff)) {
+    if (!is_1(cutoff, "numeric")) { stop("`cutoff` must be a number, or `NULL`.") }
+  }
+
   # Convert translational RPs to mm.
-  trans_units <- match.arg(trans_units, trans_units)
   X[,1:3] <- X[,1:3] * switch(trans_units, mm=1, cm=10, `in`=25.4)
 
   # Convert rotational RPs to mm.
@@ -108,15 +130,13 @@ FD <- function(
     brain_radius <- 50
   }
   # Convert.
-  rot_units <- match.arg(rot_units, rot_units)
   X[,4:6] <- X[,4:6] * switch(rot_units, 
     rad=brain_radius, deg=brain_radius*2*pi/360, 
     mm=1, cm=10, `in`=25.4
   )
 
   # Detrend if requested.
-  if (!isFALSE(detrend)) { 
-    if (isTRUE(detrend)) { detrend <- 4 }
+  if (detrend > 0) { 
     X <- nuisance_regression(X, cbind(1, dct_bases(nrow(X), detrend)))
   }
 
@@ -136,12 +156,20 @@ FD <- function(
     # so w = [0.31 Hz, 0.43 Hz] /(1/x/2 Hz).
     #    w = [0.31, 0.43] * x * 2.
     filt_w <- c(0.31, 0.43) * TR_for_resp_filt * 2
+    if (filt_w[2] >= 1) {
+      stop(
+        "The respiratory filter stops 0.31 to 0.43 Hz, but with a TR of ",
+        TR_for_resp_filt, " s the highest frequency in the data (Nyquist) is ",
+        round(1 / TR_for_resp_filt / 2, 3), " Hz. The filter can only be ",
+        "used if the TR is less than ", round(1 / 0.43 / 2, 2), " s."
+      )
+    }
 
     X <- gsignal::filtfilt(gsignal::cheby2(2, Rs=20, w=filt_w, type="stop"), X)
   }
 
   # Compute FD.
-  Xdiff <- apply(X, 2, diff, lag=lag)
+  Xdiff <- diff(X, lag=lag)
   FD <- c(rep(0, lag), rowSums(abs(Xdiff)))
 
   # Revert units to `trans_units`.

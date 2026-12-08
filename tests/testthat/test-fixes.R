@@ -40,3 +40,31 @@ test_that("DVARS(normalize=TRUE) stops on centered data", {
   expect_equal(dv$measure$DPD, dvc$measure$DPD, tolerance=1e-8)
   expect_equal(dv$measure$ZD, dvc$measure$ZD, tolerance=1e-8)
 })
+
+test_that("FD validates its arguments", {
+  set.seed(1)
+  rp <- matrix(cumsum(rnorm(600, sd=.05)), 100)
+  fd <- FD(rp)
+  # Value: sum of absolute differences, with rotations in degrees on a 50 mm sphere.
+  rp_mm <- cbind(rp[,1:3], rp[,4:6] * 50 * 2 * pi / 360)
+  expect_equal(as.numeric(fd$measure), c(0, rowSums(abs(diff(rp_mm)))))
+  # Units: invalid values are rejected, and partial matches are accepted.
+  expect_error(FD(rp, trans_units="foo"), "should be one of")
+  expect_error(FD(rp, rot_units="foo"), "should be one of")
+  expect_equal(FD(rp, rot_units="r")$measure, FD(rp, rot_units="rad")$measure)
+  # Lag
+  expect_equal(as.numeric(FD(rp, lag=99)$measure), c(rep(0, 99), sum(abs(rp_mm[100,] - rp_mm[1,]))))
+  expect_error(FD(rp, lag=100), "`lag`")
+  expect_error(FD(rp, lag=0), "`lag`")
+  expect_error(FD(rp, lag=1.5), "`lag`")
+  # Detrend
+  expect_equal(FD(rp, detrend=0)$measure, fd$measure)
+  expect_equal(FD(rp, detrend=TRUE)$measure, FD(rp, detrend=4)$measure)
+  expect_error(FD(rp, detrend=-1), "`detrend`")
+  # Other
+  expect_error(FD(rp[,1:5]), "six columns")
+  expect_error(FD(matrix("a", 10, 6)), "numeric")
+  skip_if_not_installed("gsignal")
+  expect_error(FD(rp, TR_for_resp_filt=2), "less than 1.16 s")
+  expect_length(FD(rp, TR_for_resp_filt=.72)$measure, 100)
+})
