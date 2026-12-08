@@ -457,3 +457,19 @@ test_that("PESEL_nPCs matches pesel::pesel", {
   expect_equal(PESEL_nPCs(dats$wide, npc.max=4), ref$nPCs)
   expect_length(PESEL_nPCs(dats$wide, npc.max=4, get_vals=TRUE), 5)
 })
+
+test_that("only the PCs which can be used are detrended", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  ps <- pscrub(X, "PCA", comps_mean_dt=TRUE, comps_var_dt=TRUE)
+  psf <- pscrub(X, "PCA", comps_mean_dt=TRUE, comps_var_dt=TRUE, full_PCA=TRUE)
+  k <- ncol(ps$PCA$U)
+  # All PCs are returned, but only the first k are detrended.
+  expect_identical(dim(psf$PCA$U), c(70L, 70L))
+  expect_identical(dim(psf$PCA$U_dt), c(70L, k))
+  expect_length(psf$PCA$kurt_dt, k)
+  expect_length(psf$PCA$highkurt_dt, k)
+  # Same detrended PCs and results as without `full_PCA`.
+  expect_equal(psf$PCA$U_dt, ps$PCA$U_dt, tolerance=1e-8)
+  expect_equal(psf$measure, ps$measure, tolerance=1e-8)
+  expect_identical(psf$outlier_flag, ps$outlier_flag)
+})

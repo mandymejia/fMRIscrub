@@ -507,8 +507,10 @@ pscrub_multi = function(
 
   if (comps_dt) {
     if (!is.null(out$PCA$U)) { 
+      # Only the PCs which can be used. (With `full_PCA`, `U` has them all.)
       out$PCA$U_dt <- apply(
-        out$PCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
+        out$PCA$U[, seq(maxK_PCA), drop=FALSE], 2, 
+        rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
       out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
         out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE
