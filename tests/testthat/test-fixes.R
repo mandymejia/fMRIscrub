@@ -85,3 +85,29 @@ test_that("flags2spikes handles no flags, and checks logical flags", {
   expect_error(flags2spikes(c(TRUE, FALSE, TRUE), 10), "length `n_time`")
   expect_error(flags2spikes(11, 10))
 })
+
+test_that("the caller's RNG state is restored", {
+  # `with_seed`: same value for the same seed, and the stream is untouched.
+  set.seed(42); a <- runif(1); b <- runif(1)
+  set.seed(42); a2 <- runif(1); v1 <- with_seed(0, rnorm(3)); b2 <- runif(1)
+  expect_identical(c(a, b), c(a2, b2))
+  expect_identical(v1, with_seed(0, rnorm(3)))
+  set.seed(0); expect_identical(v1, rnorm(3))
+
+  # `rob_stabilize`
+  set.seed(42); x <- rnorm(100); b <- runif(1)
+  set.seed(42); x <- rnorm(100); xs <- rob_stabilize(x); b2 <- runif(1)
+  expect_identical(b, b2)
+
+  # `pscrub`, PCA and ICA
+  X <- Dat1[seq(70), seq(800, 950)]
+  set.seed(42); b <- runif(1)
+  set.seed(42); ps <- pscrub(X, "PCA", comps_mean_dt=TRUE); b2 <- runif(1)
+  expect_identical(b, b2)
+  skip_if_not_installed("fastICA")
+  set.seed(42); ps1 <- pscrub(X, "ICA"); b2 <- runif(1)
+  expect_identical(b, b2)
+  # Results still do not depend on the caller's seed.
+  set.seed(7); ps2 <- pscrub(X, "ICA")
+  expect_identical(ps1, ps2)
+})

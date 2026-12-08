@@ -28,14 +28,9 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
   }
   mat$y <- x
 
-  if (!is.null(seed)) {
-    with(
-      set.seed(seed),
-      robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
-    )
-  } else {
-    robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
-  }
+  with_seed(
+    seed, robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
+  )
 }
 
 #' Stabilize the center and scale of a timeseries robustly 

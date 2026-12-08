@@ -264,15 +264,9 @@ pscrub_multi = function(
   maxK_PCA <- 1
   if (any(valid_projection_PESEL %in% projection)) {
     if (verbose) { cat("Computing PESEL.\n") }
-    if (!is.null(seed)) {
-      nPCs_PESEL <- with(set.seed(seed), pesel::pesel(
-        t(X), npc.max=ceiling(T_/2), method="homogenous"
-      )$nPCs)
-    } else {
-      nPCs_PESEL <- pesel::pesel(
-        t(X), npc.max=ceiling(T_/2), method="homogenous"
-      )$nPCs
-    }
+    nPCs_PESEL <- with_seed(seed, pesel::pesel(
+      t(X), npc.max=ceiling(T_/2), method="homogenous"
+    )$nPCs)
     if (nPCs_PESEL == 1) {
       warning("PESEL estimates that there is only one component. Using two.")
       nPCs_PESEL <- 2
@@ -407,11 +401,9 @@ pscrub_multi = function(
     if (!requireNamespace("fastICA", quietly = TRUE)) {
       stop("Package \"fastICA\" needed to compute the ICA. Please install it.", call. = FALSE)
     }
-    if (!is.null(seed)) {
-      out$ICA <- with(set.seed(seed), fastICA::fastICA(t(X), maxK_ICA, method=ICA_method))[c("S", "A")]
-    } else {
-      out$ICA <- fastICA::fastICA(t(X), maxK_ICA, method=ICA_method)[c("S", "A")]
-    }
+    out$ICA <- with_seed(
+      seed, fastICA::fastICA(t(X), maxK_ICA, method=ICA_method)
+    )[c("S", "A")]
     names(out$ICA)[names(out$ICA)=="A"] <- "M"
     out$ICA$M <- t(out$ICA$M)
 
