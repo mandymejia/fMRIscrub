@@ -191,3 +191,17 @@ test_that("rob_stabilize returns a plain vector", {
   # A one-column matrix is accepted.
   expect_identical(rob_stabilize(matrix(x)), rob_stabilize(x))
 })
+
+test_that("rob_trend has no aliased coefficient", {
+  set.seed(0)
+  x <- rnorm(150) + seq(150) / 50
+  fit <- rob_trend(x, nDCT=4)
+  expect_named(coef(fit), c("(Intercept)", paste0("x_dct", 1:4)))
+  expect_false(anyNA(coef(fit)))
+  expect_length(fit$fitted.values, 150)
+  fit0 <- rob_trend(x, nDCT=0)
+  expect_named(coef(fit0), "(Intercept)")
+  # With no outliers, the robust fit is close to least squares.
+  ols <- lm(x ~ fMRItools::dct_bases(150, 4))
+  expect_equal(as.numeric(fit$fitted.values), as.numeric(fitted(ols)), tolerance=.05)
+})

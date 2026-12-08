@@ -19,14 +19,14 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 
   nDCT <- as.numeric(nDCT)
   stopifnot(fMRItools::is_integer(nDCT, nneg=TRUE))
+  # The intercept is added by the model formula.
   if (nDCT == 0) {
-    mat <- data.frame(rep(1, T_))
-    colnames(mat) <- "x_int"
+    mat <- data.frame(y = x)
   } else {
-    mat <- data.frame(cbind(1, dct_bases(T_, nDCT)))
-    colnames(mat) <- c("x_int", paste0("x_dct", seq(nDCT)))
+    mat <- data.frame(dct_bases(T_, nDCT))
+    colnames(mat) <- paste0("x_dct", seq(nDCT))
+    mat$y <- x
   }
-  mat$y <- x
 
   with_seed(
     seed, robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
