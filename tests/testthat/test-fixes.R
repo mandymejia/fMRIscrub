@@ -153,3 +153,24 @@ test_that("the simulated kurtosis cutoff has the nominal rate", {
   hk <- high_kurtosis(Comps, kurt_quantile=.9)
   expect_equal(mean(hk$high), .1, tolerance=.2)
 })
+
+test_that("the seed covers the simulated kurtosis cutoff", {
+  set.seed(0)
+  Comps <- matrix(rnorm(100 * 400), 100)
+  # Same seed: same selection, whatever the caller's RNG state. No seed: the
+  #   cutoff varies between calls, so the selection can too.
+  set.seed(1); h1 <- high_kurtosis(Comps, kurt_quantile=.9, seed=0)$high
+  set.seed(2); h2 <- high_kurtosis(Comps, kurt_quantile=.9, seed=0)$high
+  expect_identical(h1, h2)
+  hh <- replicate(8, sum(high_kurtosis(Comps, kurt_quantile=.9)$high))
+  expect_gt(length(unique(hh)), 1)
+  # The caller's stream is not affected.
+  set.seed(42); b <- runif(1)
+  set.seed(42); h <- high_kurtosis(Comps, kurt_quantile=.9, seed=0); b2 <- runif(1)
+  expect_identical(b, b2)
+  # `pscrub` passes its seed.
+  X <- Dat1[seq(70), seq(800, 950)]
+  set.seed(1); ps1 <- pscrub(X, "PCA", kurt_quantile=.9)
+  set.seed(2); ps2 <- pscrub(X, "PCA", kurt_quantile=.9)
+  expect_identical(ps1, ps2)
+})

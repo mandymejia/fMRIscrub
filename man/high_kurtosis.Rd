@@ -4,7 +4,13 @@
 \alias{high_kurtosis}
 \title{Which components have high kurtosis?}
 \usage{
-high_kurtosis(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1 = FALSE)
+high_kurtosis(
+  Comps,
+  kurt_quantile = 0.99,
+  n_sim = 5000,
+  min_1 = FALSE,
+  seed = NULL
+)
 }
 \arguments{
 \item{Comps}{A matrix; each column is a component. For PCA, this is the U
@@ -20,6 +26,10 @@ If \eqn{n>1000}, the theoretical asymptotic distribution is used instead.)}
 \item{min_1}{Require at least one component to be selected? In other words, if
 no components meet the quantile cutoff, should the component with the highest
 kurtosis be returned? Default: \code{FALSE}.}
+
+\item{seed}{Set a seed right before the simulation, if one is performed? If
+\code{NULL} (default), do not set a seed. If numeric, will use as the seed.
+The state of the random number generator is restored afterward.}
 }
 \value{
 A two-element list: the first a numeric vector with the computed

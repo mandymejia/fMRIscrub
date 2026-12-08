@@ -329,7 +329,7 @@ pscrub_multi = function(
     # Identify which PCs have high kurtosis.
     if (any(c("PCA_kurt", "PCA2_kurt") %in% projection)) {
       out$PCA[c("kurt", "highkurt")] <- high_kurtosis(
-        out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, min_1=TRUE)
+        out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, seed=seed, min_1=TRUE)
     }
   } else {
     # If computing ICA but not PCA or fusedPCA, just get the nPCs.
@@ -378,7 +378,7 @@ pscrub_multi = function(
   # }
   # # Identify which fused PCs have high kurtosis.
   # if (any(c("fusedPCA_kurt", "fusedPCA2_kurt") %in% projection)) {
-  #   out$fusedPCA[c("kurt", "highkurt")]<- high_kurtosis(out$fusedPCA$U, kurt_quantile=kurt_quantile)
+  #   out$fusedPCA[c("kurt", "highkurt")]<- high_kurtosis(out$fusedPCA$U, kurt_quantile=kurt_quantile, seed=seed)
   # }
 
   # Remove extra PCA information.
@@ -418,7 +418,7 @@ pscrub_multi = function(
     }
 
     if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
-      out$ICA[c("kurt", "highkurt")] <- high_kurtosis(out$ICA$M, kurt_quantile=kurt_quantile)
+      out$ICA[c("kurt", "highkurt")] <- high_kurtosis(out$ICA$M, kurt_quantile=kurt_quantile, seed=seed)
     }
 
     if(!get_dirs){ out$ICA$S <- NULL }
@@ -429,19 +429,19 @@ pscrub_multi = function(
       out$PCA$U_dt <- apply(
         out$PCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
-      out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$PCA$U_dt, kurt_quantile=kurt_quantile)
+      out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed)
     }
     # if (!is.null(out$fusedPCA$U)) { 
     #   out$fusedPCA$U_dt <- apply(
     #     out$fusedPCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
     #   )
-    #   out$fusedPCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$fusedPCA$U_dt, kurt_quantile=kurt_quantile)
+    #   out$fusedPCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$fusedPCA$U_dt, kurt_quantile=kurt_quantile, seed=seed)
     # }
     if (!is.null(out$ICA$M)) { 
       out$ICA$M_dt <- apply(
         out$ICA$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
-      out$ICA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$ICA$M_dt, kurt_quantile=kurt_quantile)
+      out$ICA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(out$ICA$M_dt, kurt_quantile=kurt_quantile, seed=seed)
     }
   }
 

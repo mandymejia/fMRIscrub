@@ -57,6 +57,9 @@ kurt_quantile_approx <- function(n, p){
 #'  distribution of kurtosis. Only used if a new simulation is performed. (If
 #'  \eqn{n<1000} and the quantile is 90%, a pre-computed value is used instead.
 #'  If \eqn{n>1000}, the theoretical asymptotic distribution is used instead.)
+#' @param seed Set a seed right before the simulation, if one is performed? If
+#'  \code{NULL} (default), do not set a seed. If numeric, will use as the seed.
+#'  The state of the random number generator is restored afterward.
 #' @param min_1 Require at least one component to be selected? In other words, if
 #'  no components meet the quantile cutoff, should the component with the highest
 #'  kurtosis be returned? Default: \code{FALSE}.
@@ -70,7 +73,7 @@ kurt_quantile_approx <- function(n, p){
 #' @importFrom fMRItools is_1
 #' 
 #' @export
-high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE){
+high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE, seed=NULL){
 
   Comps <- as.matrix(Comps)
   m <- nrow(Comps); n <- ncol(Comps)
@@ -93,7 +96,8 @@ high_kurtosis <- function(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1=FALSE
       cut <- kurt_99_quant[m]
     } else {
       # Simulate and compute the empirical quantile if not 0.90.
-      sim <- apply(matrix(rnorm(n_sim * m), nrow=m, ncol=n_sim), 2, kurtosis, type=1)
+      sim <- with_seed(seed, matrix(rnorm(n_sim * m), nrow=m, ncol=n_sim))
+      sim <- apply(sim, 2, kurtosis, type=1)
       cut <- quantile(sim, kurt_quantile)
     }
   } else {
