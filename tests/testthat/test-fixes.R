@@ -205,3 +205,18 @@ test_that("rob_trend has no aliased coefficient", {
   ols <- lm(x ~ fMRItools::dct_bases(150, 4))
   expect_equal(as.numeric(fit$fitted.values), as.numeric(fitted(ols)), tolerance=.05)
 })
+
+test_that("the leverage cutoff need not be a whole number", {
+  X <- Dat1[seq(70), seq(800, 950)]
+  ps3 <- pscrub(X, "PCA", cutoff=3)
+  ps35 <- pscrub(X, "PCA", cutoff=3.5)
+  ps4 <- pscrub(X, "PCA", cutoff=4)
+  expect_identical(ps35$measure, ps4$measure)
+  expect_equal(ps35$outlier_cutoff, 3.5 * median(ps35$measure))
+  expect_identical(ps35$outlier_flag, ps35$measure > 3.5 * median(ps35$measure))
+  # Flags are nested as the cutoff rises.
+  expect_true(all(ps4$outlier_flag <= ps35$outlier_flag))
+  expect_true(all(ps35$outlier_flag <= ps3$outlier_flag))
+  expect_error(pscrub(X, "PCA", cutoff=0), "`cutoff`")
+  expect_error(pscrub(X, "PCA", cutoff=-1), "`cutoff`")
+})

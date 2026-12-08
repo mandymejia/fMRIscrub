@@ -114,7 +114,7 @@ pscrub_multi = function(
   stopifnot(is_1(get_dirs, "logical"))
   stopifnot(is_1(full_PCA, "logical"))
   stopifnot(is_1(get_outliers, "logical"))
-  stopifnot(is_1(cutoff, "numeric") && cutoff==round(cutoff))
+  if (!is_posNum(cutoff)) { stop("`cutoff` must be a positive number.") }
   stopifnot(is_1(verbose, "logical"))
   ICA_method <- match.arg(ICA_method, c("C", "R"))
 
