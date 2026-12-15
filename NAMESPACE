@@ -27,24 +27,30 @@ export(rob_stabilize)
 export(scrub)
 export(scrub_xifti)
 importFrom(e1071,kurtosis)
-importFrom(fMRItools,as.matrix_ifti)
-importFrom(fMRItools,dct_bases)
-importFrom(fMRItools,is_1)
-importFrom(fMRItools,is_constant)
-importFrom(fMRItools,is_integer)
-importFrom(fMRItools,is_posNum)
-importFrom(fMRItools,nuisance_regression)
-importFrom(fMRItools,scale_med)
-importFrom(fMRItools,validate_design_mat)
+importFrom(fMRItools,
+  as.matrix_ifti,
+  dct_bases,
+  is_1,
+  is_constant,
+  is_integer,
+  is_posNum,
+  nuisance_regression,
+  scale_med,
+  validate_design_mat
+)
 importFrom(robustbase,colMedians)
-importFrom(stats,cov)
-importFrom(stats,mad)
-importFrom(stats,median)
-importFrom(stats,pchisq)
-importFrom(stats,qnorm)
-importFrom(stats,quantile)
-importFrom(stats,rnorm)
-importFrom(stats,setNames)
-importFrom(stats,var)
-importFrom(utils,read.table)
-importFrom(utils,stack)
+importFrom(stats,
+  cov,
+  mad,
+  median,
+  pchisq,
+  qnorm,
+  quantile,
+  rnorm,
+  setNames,
+  var
+)
+importFrom(utils,
+  read.table,
+  stack
+)
