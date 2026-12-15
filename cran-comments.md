@@ -1,15 +1,12 @@
 ## Test environments
 
-* Mac x86_64-apple-darwin17.0, R 4.5.0
+* local macOS (aarch64-apple-darwin23), R 4.6.1
 
 ## R CMD check results
 
-0 errors ✔ | 0 warnings ✔ | 0 notes ✔
+0 errors | 0 warnings | 0 notes
 
-## Downstream dependencies
+## Reverse dependencies
 
-None.
-
-## Tests
-
-Passes all the tests in `tests/testthat.R`.
+We checked the one reverse dependency on CRAN, templateICAr 0.11.3, with this
+version of fMRIscrub installed. R CMD check: 0 errors, 0 warnings, 0 notes.
