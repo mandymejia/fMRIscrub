@@ -23,64 +23,66 @@
 #'  }
 #' 
 #'  where \eqn{k} is the number of components determined by PESEL, and \eqn{k2}
-#'  is the number of principal components with above-average variance.
+#'  is the number of principal components with above-average variance. If none
+#'  of the components has high kurtosis, no observations are flagged: leverage
+#'  is zero and the cutoff is \code{NA}.
 #'  
 #'  Use \code{"all"} to use all projection methods. Default: \code{"ICA_kurt"}.
-#' @return A \code{"pscrub_multi"} object, i.e. a list with components
+#' @return A \code{"IDvols_projection_multi"} object, i.e. a list with components
 #' \describe{
-#'  \item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}.}
-#'  \item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used.}
-#'  \item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage).}
-#'  \item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence.}
+#'  \item{measure}{A \eqn{T} by \eqn{P} data.frame of numeric leverage values, each column being the leverage values for a projection method in \code{projection}, in the same order.}
+#'  \item{measure_info}{A data.frame with \eqn{P} rows listing information about each projection used, in the same order.}
+#'  \item{outlier_cutoff}{A \eqn{1} by \eqn{P} data.frame of numeric outlier cutoff values for each projection (\code{cutoff} times the median leverage). Omitted if \code{get_outliers} is \code{FALSE}.}
+#'  \item{outlier_flag}{A \eqn{T} by \eqn{P} data.frame of logical values where \code{TRUE} indicates where leverage exceeds the cutoff, signaling suspected outlier presence. Omitted if \code{get_outliers} is \code{FALSE}.}
 #'  \item{mask}{
-#'    A length \eqn{P} numeric vector corresponding to the data locations in \code{X}. Each value indicates whether the location was masked:
+#'    A length \eqn{V} numeric vector corresponding to the data locations (columns) in \code{X}. Each value indicates whether the location was masked:
 #'    \describe{
 #'      \item{1}{The data location was not masked out.}
-#'      \item{-1}{The data location was masked out, because it had at least one \code{NA} or \code{NaN} value.}
-#'      \item{-2}{The data location was masked out, because it was constant.}
+#'      \item{-1}{The data location was masked out, because it had at least one \code{NA}, \code{NaN} or infinite value.}
+#'      \item{-2}{The data location was masked out, because it was constant, or (if \code{scale}) because its median absolute deviation was zero.}
 #'    }
 #'  }
 #'  \item{PCA}{
 #'    This will be a list with components:
 #'    \describe{
 #'      \item{U}{The \eqn{T} by \eqn{Q} PC score matrix.}
-#'      \item{D}{The standard deviation of each PC.}
-#'      \item{V}{The \eqn{P} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating scores of high kurtosis.}
-#'      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating detrended scores of high kurtosis.}
+#'      \item{D}{The singular value of each PC.}
+#'      \item{V}{The \eqn{V_{in-mask}} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}.}
 #'      \item{nPCs_PESEL}{The number of PCs selected by PESEL.}
 #'      \item{nPCs_avgvar}{The number of above-average variance PCs.}
+#'      \item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if a PCA projection with kurtosis selection was used.}
+#'      \item{highkurt}{The length \eqn{Q} logical vector indicating scores of high kurtosis. Included only if a PCA projection with kurtosis selection was used.}
+#'      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
+#'      \item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+#'      \item{highkurt_dt}{The logical vector indicating detrended scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 #'    }
-#'    where \code{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used). 
+#'    where \eqn{Q} is the number of PCs selected by PESEL or of above-average variance (or the greater of the two if both were used). 
+#'    If \code{full_PCA}, \code{U}, \code{D} and \code{V} have all \eqn{T} PCs instead.
 #'    If PCA was not used, all entries except \code{nPCs_PESEL} and/or \code{nPCs_avgvar} will not be included, depending on which
 #'    method(s) was used to select the number of PCs.
 #'  }
-#  \item{fusedPCA}{
-#    If fusedPCA was used, this will be a list with components:
-#    \describe{
-#      \item{U}{The \eqn{T} by \eqn{Q} PC score matrix.}
-#      \item{D}{The standard deviation of each PC.}
-#      \item{V}{The \eqn{P} by \eqn{Q} PC directions matrix. Included only if \code{get_dirs}}
-#      \item{highkurt}{The length \code{Q} logical vector indicating scores of high kurtosis.}
-#      \item{U_dt}{Detrended components of \code{U}. Included only if components were mean- or variance-detrended.}
-#      \item{highkurt}{The length \code{Q} logical vector indicating detrended scores of high kurtosis. Included only if components were mean- or variance-detrended.}
-#    }
-#  }
 #'  \item{ICA}{
-#'    If ICA was used, this will be a list with components:
+#'    If ICA with the number of components from PESEL was used (\code{"ICA"} 
+#'    or \code{"ICA_kurt"}), this will be a list with components:
 #'    \describe{
-#'      \item{S}{The \eqn{P} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}} 
+#'      \item{S}{The \eqn{V_{in-mask}} by \eqn{Q} source signals matrix. Included only if \code{get_dirs}} 
 #'      \item{M}{The \eqn{T} by \eqn{Q} mixing matrix.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating mixing scores of high kurtosis.}
+#'      \item{kurt}{The length \eqn{Q} numeric vector giving the kurtosis values for each component. Included only if an ICA projection with kurtosis selection was used.}
+#'      \item{highkurt}{The length \eqn{Q} logical vector indicating mixing scores of high kurtosis. Included only if an ICA projection with kurtosis selection was used.}
 #'      \item{M_dt}{Detrended components of \code{M}. Included only if components were mean- or variance-detrended.}
-#'      \item{highkurt}{The length \code{Q} logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
+#'      \item{kurt_dt}{The kurtosis of each detrended component. Included only if components were mean- or variance-detrended.}
+#'      \item{highkurt_dt}{The logical vector indicating detrended mixing scores of high kurtosis. Included only if components were mean- or variance-detrended.}
 #'    }
+#'  }
+#'  \item{ICA2}{
+#'    If ICA with the number of above-average variance PCs as the number of
+#'    components was used (\code{"ICA2"} or \code{"ICA2_kurt"}), this will
+#'    be a list like \code{ICA}. The two are computed separately, because the
+#'    components of an ICA depend on how many are estimated.
 #'  }
 #' }
 #'
-#' @importFrom pesel pesel
-#' @importFrom robustbase rowMedians
+#' @importFrom robustbase colMedians
 #' @importFrom stats mad qnorm var setNames
 #' @importFrom fMRItools is_integer is_constant nuisance_regression as.matrix_ifti dct_bases validate_design_mat is_1 is_posNum
 #' 
@@ -92,7 +94,7 @@ pscrub_multi = function(
   center=TRUE, scale=TRUE, comps_mean_dt=FALSE, comps_var_dt=FALSE,
   kurt_quantile=.99, #fusedPCA_kwargs=NULL,
   get_dirs=FALSE, full_PCA=FALSE,
-  get_outliers=TRUE, cutoff=4, seed=0,
+  get_outliers=TRUE, cutoff=4, seed=0, ICA_method=c("C", "R"),
   verbose=FALSE){
 
   # ----------------------------------------------------------------------------
@@ -102,18 +104,24 @@ pscrub_multi = function(
   # Simple arguments. ----------------------------------------------------------
   stopifnot(is_1(center, "logical"))
   stopifnot(is_1(scale, "logical"))
-  stopifnot(is_posNum(kurt_quantile))
+  if (!(is_1(kurt_quantile, "numeric") && kurt_quantile >= 0 && kurt_quantile < 1)) {
+    stop("`kurt_quantile` must be a number at least 0 and less than 1.")
+  }
   stopifnot(is_1(get_dirs, "logical"))
   stopifnot(is_1(full_PCA, "logical"))
   stopifnot(is_1(get_outliers, "logical"))
-  stopifnot(is_1(cutoff, "numeric") && cutoff==round(cutoff))
+  if (!is_posNum(cutoff)) { stop("`cutoff` must be a positive number.") }
   stopifnot(is_1(verbose, "logical"))
+  ICA_method <- match.arg(ICA_method, c("C", "R"))
 
   # `X` ------------------------------------------------------------------------
   if (verbose) { cat("Checking for missing, infinite, and constant data.\n") }
   X <- as.matrix_ifti(X, verbose=verbose); class(X) <- "numeric"
   V0_ <- ncol(X)
-  X_NA_mask <- apply(X, 2, function(x){any(x %in% c(NA, NaN, -Inf, Inf))})
+  # A column sum is `NA`, `NaN` or infinite if and only if a value in the
+  #   column is. (A sum of finite values could only overflow to `Inf` at about
+  #   1e308.)
+  X_NA_mask <- !is.finite(colSums(X))
   if (any(X_NA_mask)) {
     if (all(X_NA_mask)) { stop("All data columns have at least one NA, NaN, or infinte value. None of these are allowed.\n") }
     warning(
@@ -131,8 +139,8 @@ pscrub_multi = function(
     )
     X <- X[,!X_const_mask,drop=FALSE]
   }
-  T_ <- nrow(X); V_ <- ncol(X)
-  if (T_ > V_) {
+  T_ <- nrow(X)
+  if (T_ > ncol(X)) {
     warning(
       "Data matrix has more rows than columns. Check that observations ",
       "are in rows and variables are in columns.\n"
@@ -148,7 +156,8 @@ pscrub_multi = function(
     mask = rep(1, V0_),
     PCA = NULL,
     #fusedPCA = NULL,
-    ICA = NULL
+    ICA = NULL,
+    ICA2 = NULL
   )
 
   out$mask[X_NA_mask] <- -1
@@ -174,7 +183,8 @@ pscrub_multi = function(
   base_projection <- unique(gsub("2", "", gsub("_kurt", "", projection)))
 
   # `out$measure_info` ---------------------------------------------------------
-  m_info <- data.frame(name = valid_projection[valid_projection %in% projection])
+  # Rows are in the order of `projection`, like the columns of `out$measure`.
+  m_info <- data.frame(name = projection)
   m_info$type <- "Leverage"
   m_info$projection <- gsub("2", "", gsub("_kurt", "", m_info$name))
   m_info$PESEL <- !grepl("2", m_info$name)
@@ -194,8 +204,14 @@ pscrub_multi = function(
     nuisance <- validate_design_mat(nuisance, T_)
     design_const_mask <- apply(nuisance, 2, fMRItools::is_constant)
     if (!any(design_const_mask)) {
-      if (!any(abs(apply(X, 2, mean)) < 1e-8)) {
-        warning("No intercept detected in `design`, yet the data are not centered.")
+      # Without an intercept, every column should be centered already.
+      X_scale <- max(abs(range(X)))
+      n_uncentered <- sum(abs(colMeans(X)) > 1e-8 * X_scale)
+      if (n_uncentered > 0) {
+        warning(
+          "No intercept detected in `nuisance`, yet ", n_uncentered, 
+          " data column(s) (out of ", ncol(X), ") are not centered.\n"
+        )
       }
     }
   }
@@ -242,11 +258,39 @@ pscrub_multi = function(
       cat(action, "the data columns.\n")
     }
 
-    # Center & scale here, rather than calling `fMRItools::scale_med`, to save memory.
-    X <- t(X)
-    if (center) { X <- X - c(rowMedians(X)) }
-    if (scale) { X <- X / (1.4826 * rowMedians(abs(X))) }
-    X <- t(X)
+    # Center & scale here, rather than calling `fMRItools::scale_med`, to save
+    #   memory. Work on blocks of columns, and assign back into `X`, so that 
+    #   no copy of the whole of `X` (or its transpose) is made.
+    col_blocks <- function(n){ split(seq(n), ceiling(seq(n) / 2000)) }
+    X_mad <- vector("numeric", ncol(X))
+    for (cc in col_blocks(ncol(X))) {
+      Xcc <- X[, cc, drop=FALSE]
+      if (center) { Xcc <- Xcc - rep(colMedians(Xcc), each=T_) }
+      if (scale) { X_mad[cc] <- 1.4826 * colMedians(abs(Xcc)) }
+      if (center) { X[, cc] <- Xcc }
+    }
+    if (scale) {
+      # Columns with a MAD of zero cannot be scaled. This happens if a column 
+      #   has the same value at more than half of its observations. Mask these
+      #   columns out, like the constant columns.
+      X_mad0_mask <- X_mad <= 1e-8 * max(X_mad)
+      if (any(X_mad0_mask)) {
+        if (all(X_mad0_mask)) {
+          stop("All data columns have a median absolute deviation (MAD) of zero.\n")
+        }
+        warning(
+          "Removing ", sum(X_mad0_mask), " data columns (out of ", ncol(X), 
+          ") with a median absolute deviation (MAD) of zero.\n"
+        )
+        X <- X[,!X_mad0_mask,drop=FALSE]
+        X_mad <- X_mad[!X_mad0_mask]
+        out$mask[out$mask == 1][X_mad0_mask] <- -2
+      }
+      for (cc in col_blocks(ncol(X))) {
+        X[, cc] <- X[, cc, drop=FALSE] / rep(X_mad[cc], each=T_)
+      }
+    }
+    rm(Xcc, X_mad)
   }
 
   # ----------------------------------------------------------------------------
@@ -257,17 +301,13 @@ pscrub_multi = function(
   maxK_PCA <- 1
   if (any(valid_projection_PESEL %in% projection)) {
     if (verbose) { cat("Computing PESEL.\n") }
-    if (!is.null(seed)) {
-      nPCs_PESEL <- with(set.seed(seed), pesel::pesel(
-        t(X), npc.max=ceiling(T_/2), method="homogenous"
-      )$nPCs)
-    } else {
-      nPCs_PESEL <- pesel::pesel(
-        t(X), npc.max=ceiling(T_/2), method="homogenous"
-      )$nPCs
-    }
-    if (nPCs_PESEL == 1) {
-      warning("PESEL estimates that there is only one component. Using two.")
+    nPCs_PESEL <- PESEL_nPCs(X, npc.max=ceiling(T_/2))
+    if (nPCs_PESEL < 2) {
+      warning(
+        "PESEL estimates that there ", 
+        ifelse(nPCs_PESEL == 1, "is only one component", "are no components"),
+        ". Using two.\n"
+      )
       nPCs_PESEL <- 2
     }
     maxK_PCA <- max(maxK_PCA, nPCs_PESEL)
@@ -277,7 +317,10 @@ pscrub_multi = function(
   if ("PCA" %in% base_projection){# || "fusedPCA" %in% base_projection) {
     if (verbose) { cat("Computing PCA.\n") }
     # Compute the SVD of X or XXt.
-    if (get_dirs) {# || "fusedPCA" %in% base_projection) {
+    # The full SVD of X is only needed if all the directions (V) are wanted. 
+    #   Otherwise, get the scores (U) and singular values (D) from XXt, and 
+    #   compute the directions of just the PCs which are kept, further below.
+    if (get_dirs && full_PCA) {# || "fusedPCA" %in% base_projection) {
       out$PCA <- tryCatch(
         { svd(X)[c("u", "d", "v")] },
         error = function(cond) {
@@ -295,25 +338,29 @@ pscrub_multi = function(
       )
       names(out$PCA) <- toupper(names(out$PCA))
     } else {
-      # Conserve memory by using `XXt`.
+      # Conserve memory by using `XXt`. It is symmetric, so use `eigen`, which
+      #   is faster than `svd`: its eigenvectors are the PC scores (U), and
+      #   its eigenvalues are the squared singular values of X.
       out$PCA <- tryCatch(
-        { svd(tcrossprod(X))[c("u", "d", "v")] },
+        { 
+          XXt_eig <- eigen(tcrossprod(X), symmetric=TRUE)
+          # Tiny negative eigenvalues can occur if X is not full rank.
+          list(U = XXt_eig$vectors, D = sqrt(pmax(0, XXt_eig$values)))
+        },
         error = function(cond) {
           message(cond)
           if (!requireNamespace("corpcor", quietly = TRUE)) {
             stop(
-              "`svd` failed, and the backup routine `corpcor::fast.svd` ", 
+              "`eigen` failed, and the backup routine `corpcor::fast.svd` ", 
               "is not available since the Package \"corpcor\" is needed. ",
               "Please install it.", call. = FALSE
             )
           }
           cat("Trying `corpcor::fast.svd`.\n")
-          return(corpcor::fast.svd(tcrossprod(X))[c("u", "d", "v")])
+          XXt_svd <- corpcor::fast.svd(tcrossprod(X))
+          return(list(U = XXt_svd$u, D = sqrt(XXt_svd$d)))
         }
       )
-      names(out$PCA) <- toupper(names(out$PCA))
-      out$PCA$D <- sqrt(out$PCA$D)
-      out$PCA$V <- NULL
     }
     # Keep only the above-average variance/PESEL PCs (whichever is greater).
     if (any(valid_projection_PESEL %in% projection)) {
@@ -325,7 +372,9 @@ pscrub_multi = function(
     }
     # Identify which PCs have high kurtosis.
     if (any(c("PCA_kurt", "PCA2_kurt") %in% projection)) {
-      out$PCA$highkurt <- high_kurtosis(out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, min_1=TRUE)
+      out$PCA[c("kurt", "highkurt")] <- high_kurtosis(
+        out$PCA$U[, seq(maxK_PCA), drop=FALSE], kurt_quantile=kurt_quantile, seed=seed
+      )
     }
   } else {
     # If computing ICA but not PCA or fusedPCA, just get the nPCs.
@@ -333,7 +382,8 @@ pscrub_multi = function(
       out$PCA$nPCs_PESEL <- nPCs_PESEL
     }
     if (any(valid_projection_avgvar %in% projection)) {
-      eig <- svd(tcrossprod(X))$d
+      # Only the eigenvalues are needed.
+      eig <- eigen(tcrossprod(X), symmetric=TRUE, only.values=TRUE)$values
       out$PCA$nPCs_avgvar <- max(1, sum(eig > mean(eig)))
     }
   }
@@ -374,72 +424,98 @@ pscrub_multi = function(
   # }
   # # Identify which fused PCs have high kurtosis.
   # if (any(c("fusedPCA_kurt", "fusedPCA2_kurt") %in% projection)) {
-  #   out$fusedPCA$highkurt <- high_kurtosis(out$fusedPCA$U, kurt_quantile=kurt_quantile)
+  #   out$fusedPCA[c("kurt", "highkurt")]<- high_kurtosis(out$fusedPCA$U, kurt_quantile=kurt_quantile, seed=seed)
   # }
 
   # Remove extra PCA information.
   if (!is.null(out$PCA$U) && !full_PCA) {
     out$PCA$U <- out$PCA$U[, seq(maxK_PCA), drop=FALSE]
     out$PCA$D <- out$PCA$D[seq(maxK_PCA), drop=FALSE]
-    if (!is.null(out$PCA$V)) { 
-      out$PCA$V <- out$PCA$V[, seq(maxK_PCA), drop=FALSE]
+    if (get_dirs) {
+      # Directions of the PCs which are kept: since X = U D V', V = X' U D^(-1).
+      out$PCA$V <- crossprod(X, out$PCA$U)
+      for (kk in seq(maxK_PCA)) {
+        # (A PC with no variance has no direction.)
+        out$PCA$V[, kk] <- if (out$PCA$D[kk] > 1e-8 * out$PCA$D[1]) {
+          out$PCA$V[, kk] / out$PCA$D[kk]
+        } else {
+          0
+        }
+      }
+      out$PCA <- out$PCA[c("U", "D", "V", setdiff(names(out$PCA), c("U", "D", "V")))]
     }
   }
 
   # Compute ICA
   if ("ICA" %in% base_projection) {
-    maxK_ICA <- max(as.numeric(list(
-      ICA = out$PCA$nPCs_PESEL,
-      ICA_kurt = out$PCA$nPCs_PESEL,
-      ICA2 = out$PCA$nPCs_avgvar,
-      ICA2_kurt = out$PCA$nPCs_avgvar
-    )[projection[grepl("ICA", projection)]]))
-
-    if (verbose) { cat("Computing ICA.\n" ) }
     if (!requireNamespace("fastICA", quietly = TRUE)) {
       stop("Package \"fastICA\" needed to compute the ICA. Please install it.", call. = FALSE)
     }
-    if (!is.null(seed)) {
-      out$ICA <- with(set.seed(seed), fastICA::fastICA(t(X), maxK_ICA, method="C"))[c("S", "A")]
-    } else {
-      out$ICA <- fastICA::fastICA(t(X), maxK_ICA, method="C")[c("S", "A")]
-    }
-    names(out$ICA)[names(out$ICA)=="A"] <- "M"
-    out$ICA$M <- t(out$ICA$M)
 
-    # Issue due to rank. Does this still happen w/ fastICA?
-    if (ncol(out$ICA$M) < maxK_ICA) {
-      cat("Rank issue with ICA: adding constant zero columns.\n")
-      K_missing <- maxK_ICA - ncol(out$ICA$M)
-      out$ICA$M <- cbind(out$ICA$M, matrix(0, nrow=nrow(out$ICA$M), ncol=K_missing))
-      out$ICA$S <- cbind(out$ICA$S, matrix(0, nrow=nrow(out$ICA$S), ncol=K_missing))
-    }
+    # Independent components are not nested or ordered: the first few ICs of a
+    #   higher-order ICA are not the ICs of a lower-order ICA. So compute a
+    #   separate ICA for each number of components: `out$ICA` with the number
+    #   from PESEL, and `out$ICA2` with the number of above-average variance PCs.
+    do_ICA <- c(
+      ICA = any(c("ICA", "ICA_kurt") %in% projection),
+      ICA2 = any(c("ICA2", "ICA2_kurt") %in% projection)
+    )
+    nICs <- c(ICA = out$PCA$nPCs_PESEL, ICA2 = out$PCA$nPCs_avgvar)
+    for (ICA_ii in names(do_ICA)[do_ICA]) {
+      nICs_ii <- nICs[[ICA_ii]]
+      # Do not repeat the ICA if both would have the same number of components.
+      if (ICA_ii == "ICA2" && do_ICA[["ICA"]] && nICs_ii == nICs[["ICA"]]) {
+        out$ICA2 <- out$ICA
+        next
+      }
 
-    if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
-      out$ICA$highkurt <- high_kurtosis(out$ICA$M, kurt_quantile=kurt_quantile)
-    }
+      if (verbose) { cat("Computing ICA with", nICs_ii, "components.\n" ) }
+      ICA_ii_out <- with_seed(
+        seed, fastICA::fastICA(t(X), nICs_ii, method=ICA_method)
+      )[c("S", "A")]
+      names(ICA_ii_out)[names(ICA_ii_out)=="A"] <- "M"
+      ICA_ii_out$M <- t(ICA_ii_out$M)
 
-    if(!get_dirs){ out$ICA$S <- NULL }
+      # Issue due to rank. Does this still happen w/ fastICA?
+      if (ncol(ICA_ii_out$M) < nICs_ii) {
+        cat("Rank issue with ICA: adding constant zero columns.\n")
+        K_missing <- nICs_ii - ncol(ICA_ii_out$M)
+        ICA_ii_out$M <- cbind(ICA_ii_out$M, matrix(0, nrow=nrow(ICA_ii_out$M), ncol=K_missing))
+        ICA_ii_out$S <- cbind(ICA_ii_out$S, matrix(0, nrow=nrow(ICA_ii_out$S), ncol=K_missing))
+      }
+
+      if (any(c("ICA_kurt", "ICA2_kurt") %in% projection)) {
+        ICA_ii_out[c("kurt", "highkurt")] <- high_kurtosis(
+          ICA_ii_out$M, kurt_quantile=kurt_quantile, seed=seed
+        )
+      }
+
+      if(!get_dirs){ ICA_ii_out$S <- NULL }
+      out[[ICA_ii]] <- ICA_ii_out
+    }
+    rm(ICA_ii_out)
   }
 
   if (comps_dt) {
     if (!is.null(out$PCA$U)) { 
+      # Only the PCs which can be used. (With `full_PCA`, `U` has them all.)
       out$PCA$U_dt <- apply(
-        out$PCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
+        out$PCA$U[, seq(maxK_PCA), drop=FALSE], 2, 
+        rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
       )
-      out$PCA$highkurt_dt <- high_kurtosis(out$PCA$U_dt, kurt_quantile=kurt_quantile)
+      out$PCA[c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
+        out$PCA$U_dt, kurt_quantile=kurt_quantile, seed=seed
+      )
     }
-    # if (!is.null(out$fusedPCA$U)) { 
-    #   out$fusedPCA$U_dt <- apply(
-    #     out$fusedPCA$U, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
-    #   )
-    #   out$fusedPCA$highkurt_dt <- high_kurtosis(out$fusedPCA$U_dt, kurt_quantile=kurt_quantile)
-    # }
-    if (!is.null(out$ICA$M)) { 
-      out$ICA$M_dt <- apply(
-        out$ICA$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
-      )
-      out$ICA$highkurt_dt <- high_kurtosis(out$ICA$M_dt, kurt_quantile=kurt_quantile)
+    for (ICA_ii in c("ICA", "ICA2")) {
+      if (!is.null(out[[ICA_ii]]$M)) { 
+        out[[ICA_ii]]$M_dt <- apply(
+          out[[ICA_ii]]$M, 2, rob_stabilize, center=comps_mean_dt, scale=comps_var_dt
+        )
+        out[[ICA_ii]][c("kurt_dt", "highkurt_dt")] <- high_kurtosis(
+          out[[ICA_ii]]$M_dt, kurt_quantile=kurt_quantile, seed=seed
+        )
+      }
     }
   }
 
@@ -453,7 +529,9 @@ pscrub_multi = function(
 
   for (ii in seq(length(projection))) {
     proj_ii <- projection[ii]
-    base_ii <- gsub("2", "", gsub("_kurt", "", proj_ii))
+    # The entry of `out` with the components: "PCA", "ICA", or "ICA2".
+    base_ii <- gsub("_kurt", "", proj_ii)
+    if (grepl("PCA", base_ii)) { base_ii <- "PCA" }
     scores_ii <- paste0(
       ifelse(grepl("ICA", proj_ii), "M", "U"), 
       ifelse(!isFALSE(comps_dt), "_dt", "")
@@ -461,20 +539,13 @@ pscrub_multi = function(
     highkurt_ii <- paste0("highkurt", ifelse(comps_dt, "_dt", ""))
 
     # Make projection.
-    Comps_ii <- switch(proj_ii,
-      PCA = seq(out$PCA$nPCs_PESEL),
-      PCA_kurt = which(out$PCA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      PCA2 = seq(out$PCA$nPCs_avgvar),
-      PCA2_kurt = which(out$PCA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)]),
-      #fusedPCA = seq(out$PCA$nPCs_PESEL),
-      #fusedPCA_kurt = which(out$fusedPCA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      #fusedPCA2 = seq(out$PCA$nPCs_avgvar),
-      #fusedPCA2_kurt = which(out$fusedPCA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)]),
-      ICA = seq(out$PCA$nPCs_PESEL),
-      ICA_kurt = which(out$ICA[[highkurt_ii]][seq(out$PCA$nPCs_PESEL)]),
-      ICA2 = seq(out$PCA$nPCs_avgvar),
-      ICA2_kurt = which(out$ICA[[highkurt_ii]][seq(out$PCA$nPCs_avgvar)])
-    )
+    nComps_ii <- ifelse(grepl("2", proj_ii), out$PCA$nPCs_avgvar, out$PCA$nPCs_PESEL)
+    if (grepl("kurt", proj_ii)) {
+      # The high-kurtosis components among the first `nComps_ii`. Can be none.
+      Comps_ii <- which(out[[base_ii]][[highkurt_ii]][seq(nComps_ii)])
+    } else {
+      Comps_ii <- seq(nComps_ii)
+    }
 
     if (grepl("kurt", proj_ii) && length(Comps_ii) < 1) {
       # No high-kurtosis components: no outliers!
@@ -513,5 +584,5 @@ pscrub_multi = function(
 
   out <- out[!vapply(out, is.null, FALSE)]
  
-  structure(out, class="scrub_projection_multi")
+  structure(out, class="IDvols_projection_multi")
 }

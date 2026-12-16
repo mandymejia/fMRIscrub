@@ -1,12 +1,13 @@
 Package: fMRIscrub
 Type: Package
 Title: Scrubbing and Other Data Cleaning Routines for fMRI
-Version: 0.13.0
+Version: 0.15.2
 Authors@R: c(
     person(given = "Amanda",
            family = "Mejia",
            email = "mandy.mejia@gmail.com",
-           role = c("aut", "cre")),
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-4312-8974")),
     person(given = "John",
            family = "Muschelli",
            email = "muschellij2@gmail.com",
@@ -28,43 +29,40 @@ Authors@R: c(
     )
 Maintainer: Amanda Mejia <mandy.mejia@gmail.com>
 Description: Data-driven fMRI denoising with projection scrubbing (Pham et al 
-    (2022) <doi:10.1016/j.neuroimage.2023.119972>). Also includes routines for 
+    (2023) <doi:10.1016/j.neuroimage.2023.119972>). Also includes routines for 
     DVARS (Derivatives VARianceS) (Afyouni and Nichols (2018) 
-    <doi:10.1016/j.neuroimage.2017.12.098>), motion scrubbing (Power et al 
-    (2012) <doi:10.1016/j.neuroimage.2011.10.018>), aCompCor (anatomical 
-    Components Correction) (Muschelli et al (2014)
-    <doi:10.1016/j.neuroimage.2014.03.028>), detrending, and nuisance
-    regression. Projection scrubbing is also applicable to other
-    outlier detection tasks involving high-dimensional data.
+    <doi:10.1016/j.neuroimage.2017.12.098>) and motion scrubbing with 
+    framewise displacement (Power et al (2012) 
+    <doi:10.1016/j.neuroimage.2011.10.018>). Projection scrubbing is also 
+    applicable to other outlier detection tasks involving high-dimensional 
+    data. Related routines for aCompCor (anatomical Components Correction), 
+    detrending, and nuisance regression are in the 'fMRItools' package.
 Depends: R (>= 3.5.0)
 License: GPL-3
 Encoding: UTF-8
 Imports:
-    MASS,
-    cellWise,
     e1071,
     fMRItools (>= 0.2.2),
-    pesel,
     robustbase,
     stats,
-    expm,
-    utils,
-    gamlss
+    utils
 Suggests:
     corpcor,
     cowplot,
     ciftiTools,
     gifti, 
+    gsignal,
     knitr,
     rmarkdown,
     RNifti,
     ggplot2,
     fastICA,
     oro.nifti,
+    pesel,
     testthat (>= 3.0.0),
     covr
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
 URL: https://github.com/mandymejia/fMRIscrub
 BugReports: https://github.com/mandymejia/fMRIscrub/issues
 LazyData: true
+Config/roxygen2/version: 8.1.2

@@ -10,7 +10,9 @@ leverage(Comps, are_norm = FALSE, median_cutoff = NULL)
 \item{Comps}{The \eqn{n} by \eqn{Q} PC score matrix/IC mixing matrix.}
 
 \item{are_norm}{Assume the columns of \code{Comps} are orthogonal
-and have 2-norms equal to 1? Speeds up the computation.}
+and have 2-norms equal to 1? If so, the leverage of each observation is
+the sum of squares of its row, which speeds up the computation.
+Default: \code{FALSE}.}
 
 \item{median_cutoff}{The outlier cutoff, in multiples of the median leverage.
 Default: \code{NULL} (do not compute outliers).}
@@ -18,8 +20,9 @@ Default: \code{NULL} (do not compute outliers).}
 \value{
 A list with entries \code{"meas"} (the leverage values),
 \code{"cut"} (the leverage cutoff value) and
-\code{"flag"} (logical vector indicating the outliers). If
-\code{!is.null(median_cutoff)}, \code{"cut"} and \code{"flag"} are omitted.
+\code{"flag"} (logical vector indicating the outliers: the observations
+with leverage greater than the cutoff). If \code{is.null(median_cutoff)},
+\code{"cut"} and \code{"flag"} are omitted.
 }
 \description{
 Computes the leverage of each observation in the PC score (U) or

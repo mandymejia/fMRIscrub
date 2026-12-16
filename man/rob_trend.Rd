@@ -18,7 +18,8 @@ If \code{NULL}, do not set a seed. If numeric (default: \code{0}), will use
 as the seed.}
 }
 \value{
-The output of \code{robustbase::lmrob}
+The output of \code{robustbase::lmrob}. The state of the random
+number generator is restored after the fit.
 }
 \description{
 Fit a linear model regressing an input vector on DCT bases, robustly.

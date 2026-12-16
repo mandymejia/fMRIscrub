@@ -1,11 +1,13 @@
-#' Convert \code{"pscrub_multi"} to \code{"pscrub"}
+#' Convert \code{"IDvols_projection_multi"} to \code{"IDvols_projection"}
 #'
-#' @param psx The \code{"pscrub_multi"} object to convert
-#' @return The resulting \code{"pscrub"} object
+#' @param psx The \code{"IDvols_projection_multi"} object to convert, from 
+#'  \code{\link{pscrub_multi}} with a single projection.
+#' @return The resulting \code{"IDvols_projection"} object, as returned by 
+#'  \code{\link{pscrub}}
 #'
 #' @keywords internal
 pscrub_from_multi <- function(psx) {
-  class(psx) <- "scrub_projection"
+  class(psx) <- "IDvols_projection"
   if (ncol(psx$measure) > 1) { 
     warning("The input was not from a `pscrub` call, since there are more than one leverage measures.")
     return(psx)
@@ -15,6 +17,12 @@ pscrub_from_multi <- function(psx) {
   psx$measure_info <- setNames(as.character(psx$measure_info[1,]), colnames(psx$measure_info))
   if ("outlier_cutoff" %in% names(psx)) { psx$outlier_cutoff <- as.numeric(psx$outlier_cutoff) }
   if ("outlier_flag" %in% names(psx)) { psx$outlier_flag <- as.logical(psx$outlier_flag[,1]) }
+
+  # `pscrub_multi` puts the ICA with the number of above-average variance PCs 
+  #   as its number of components in `ICA2`. Here, there is only one ICA.
+  #   (`[[` is used because `$ICA` would partially match `ICA2`.)
+  if (is.null(psx[["ICA"]]) && !is.null(psx[["ICA2"]])) { psx[["ICA"]] <- psx[["ICA2"]] }
+  psx[["ICA2"]] <- NULL
 
   # For all projections
   if (grepl("PCA2|ICA2", psx$measure_info["name"])) {

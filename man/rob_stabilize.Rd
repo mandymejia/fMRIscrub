@@ -13,7 +13,9 @@ rob_stabilize(
 )
 }
 \arguments{
-\item{x}{The timeseries to stabilize.}
+\item{x}{The timeseries to stabilize: a numeric vector with no missing
+values. If it has fewer than five values it is returned as is, with a
+warning.}
 
 \item{center, scale}{Center and scale? Default: \code{TRUE} for both. If
 scaling but not centering, the data must already be centered; otherwise,
@@ -26,7 +28,8 @@ robust stabilization of center/scale; \code{TRUE} will use \code{4}.}
 to the original mean and variance? Default: \code{TRUE}.}
 }
 \value{
-the timeseries with its center and scale stabilized
+The timeseries with its center and scale stabilized: a numeric
+vector of the same length as \code{x}.
 }
 \description{
 Stabilize the center and scale of a timeseries using robust regression of

@@ -1,3 +1,5 @@
 vignette_cache
 *.html
 *.R
+*.rds
+new_vignette_cache/*

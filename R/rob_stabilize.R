@@ -9,7 +9,8 @@
 #'  If \code{NULL}, do not set a seed. If numeric (default: \code{0}), will use
 #'  as the seed.
 #'
-#' @return The output of \code{robustbase::lmrob}
+#' @return The output of \code{robustbase::lmrob}. The state of the random 
+#'  number generator is restored after the fit.
 #'
 #' @importFrom fMRItools is_integer dct_bases
 #' @keywords internal
@@ -19,23 +20,18 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 
   nDCT <- as.numeric(nDCT)
   stopifnot(fMRItools::is_integer(nDCT, nneg=TRUE))
+  # The intercept is added by the model formula.
   if (nDCT == 0) {
-    mat <- data.frame(rep(1, T_))
-    colnames(mat) <- "x_int"
+    mat <- data.frame(y = x)
   } else {
-    mat <- data.frame(cbind(1, dct_bases(T_, nDCT)))
-    colnames(mat) <- c("x_int", paste0("x_dct", seq(nDCT)))
+    mat <- data.frame(dct_bases(T_, nDCT))
+    colnames(mat) <- paste0("x_dct", seq(nDCT))
+    mat$y <- x
   }
-  mat$y <- x
 
-  if (!is.null(seed)) {
-    with(
-      set.seed(seed),
-      robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
-    )
-  } else {
-    robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
-  }
+  with_seed(
+    seed, robustbase::lmrob(y~., mat, method=lmrob_method, setting="KS2014")
+  )
 }
 
 #' Stabilize the center and scale of a timeseries robustly 
@@ -43,7 +39,9 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 #' Stabilize the center and scale of a timeseries using robust regression of
 #'  DCT bases on the first and second moments.
 #' 
-#' @param x The timeseries to stabilize. 
+#' @param x The timeseries to stabilize: a numeric vector with no missing 
+#'  values. If it has fewer than five values it is returned as is, with a 
+#'  warning. 
 #' @param center,scale Center and scale? Default: \code{TRUE} for both. If
 #'  scaling but not centering, the data must already be centered; otherwise,
 #'  the results will be invalid. Can also be the number of DCT bases to use for
@@ -52,7 +50,8 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 #' @param rescale After stabilizing \code{x}, re-center and re-scale
 #'  to the original mean and variance? Default: \code{TRUE}.
 #'
-#' @return the timeseries with its center and scale stabilized
+#' @return The timeseries with its center and scale stabilized: a numeric 
+#'  vector of the same length as \code{x}.
 #' 
 #' @importFrom fMRItools is_integer
 #' @export
@@ -60,6 +59,7 @@ rob_trend <- function(x, nDCT=4, lmrob_method="MM", seed=0) {
 rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale=TRUE) {
   EPS <- 1e-6
 
+  x <- as.numeric(x)
   if (length(x) < 5) { warning("Timeseries too short to variance stabilize."); return(x) }
   if (any(is.na(x) | is.nan(x))) { stop("NA/NaN values in `x` are not supported.") }
   x_mean <- mean(x); x_var <- var(x)
@@ -85,7 +85,7 @@ rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale
 
   if (center > 0) {
     m <- as.numeric(rob_trend(x, nDCT=center, lmrob_method)$fitted.values)
-    x <- scale(x - m)
+    x <- as.numeric(scale(x - m))
   }
 
   const_mask <- abs(x) < EPS
@@ -96,7 +96,7 @@ rob_stabilize <- function(x, center=TRUE, scale=TRUE, lmrob_method="MM", rescale
     s <- sqrt(exp(s))
     if (any(s < EPS)) { stop("Error: near-constant variance detected.") } # TEMPORARY
     x[!const_mask] <- x[!const_mask] / s
-    x <- scale(x)
+    x <- as.numeric(scale(x))
   }
 
   if (rescale) { x <- (x * sqrt(x_var)) + x_mean }

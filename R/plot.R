@@ -1,4 +1,4 @@
-#' \code{"scrub"} plot sub-function
+#' Scrubbing plot sub-function
 #'
 #' Plot outlyingness measure(s) with the corresponding threshold(s). Requires
 #'  the \code{cowplot} and \code{ggplot2} packages
@@ -17,14 +17,16 @@
 #' @param geom "point" (default) or "line"
 #' @param log_y Use log scale for y-axis? Default: \code{FALSE}
 #' @param ylim_min,ylim_max The range of the y-axis. 
-#' @param ... Additional arguments to ggplot: main, sub, xlab, ...
+#' @param ... Additional arguments: \code{main} (title), \code{sub} 
+#'  (subtitle), \code{xlab}, \code{ylab}, \code{legend.position} (default:
+#'  \code{"right"}), and \code{alpha}.
 #'
 #' @return A ggplot
 #'
 #' @importFrom utils stack
 #'
 #' @keywords internal
-scrub_plot <- function(
+IDvols_plot <- function(
   meas, cut=NULL, flag_intersect=FALSE, 
   colors=NULL, log_y=FALSE, geom="point", 
   ylim_min=0, ylim_max= max(meas$measure),
@@ -173,18 +175,11 @@ scrub_plot <- function(
   }
 
   # Get labels.
-  main <- ifelse("main" %in% names(gg_args), as.character(args$main), "Leverage")
-  sub <- ifelse(
-    "sub" %in% names(gg_args),
-    as.character(args$sub),
-    ifelse(
-      id_outs,
-      ifelse(length(drop_line) < 1, "No outliers detected.", ""),
-      "(No outlier thresholding performed)"
-    )
-  )
+  # The title and subtitle are only added if provided.
+  main <- if ("main" %in% names(gg_args)) { as.character(gg_args$main) } else { NULL }
+  sub <- if ("sub" %in% names(gg_args)) { as.character(gg_args$sub) } else { NULL }
   xlab <- ifelse("xlab" %in% names(gg_args), as.character(gg_args$xlab), "Index (Time Point)")
-  ylab <- ifelse("ylab" %in% names(gg_args), as.character(gg_args$ylab), paste0("Leverage", ifelse(log_y, " (log", "")))
+  ylab <- ifelse("ylab" %in% names(gg_args), as.character(gg_args$ylab), paste0("Leverage", ifelse(log_y, " (log)", "")))
   legend.position <- ifelse("legend.position" %in% names(gg_args), as.character(gg_args$legend.position), "right")
   alpha <- ifelse("alpha" %in% names(gg_args), as.numeric(gg_args$alpha), 1)
 
@@ -237,17 +232,18 @@ scrub_plot <- function(
     plt <- plt + ggplot2::geom_point(data=meas, ggplot2::aes(x=idx, y=measure, color=name), alpha=alpha)
   } else if (geom == "line") {
     plt <- plt + ggplot2::geom_line(data=meas, ggplot2::aes(x=idx, y=measure, color=name), alpha=alpha)
-  } else { stop() }
+  } else { stop("`geom` must be \"point\" or \"line\".") }
   plt <- plt + ggplot2::scale_color_manual(values=colors, labels=name)
 
   # Use an optimal spacing between the x-ticks.
   xticks_width <- c(1, 2, 2.5, 3, 5)
   xticks_width <- c(xticks_width, xticks_width*10, xticks_width*100,
     xticks_width*1000, xticks_width*10000, xticks_width*100000)
-  xticks_width <- max(xticks_width[xticks_width*2 < T_*.9])
+  # (For very few timepoints, none of these fit: use a width of one.)
+  xticks_width <- max(c(1, xticks_width[xticks_width*2 < T_*.9]))
   xticks <- c(seq(from=0, to=floor(T_*.9), by=xticks_width), T_)
 
-  plt <- plt + ggplot2::labs(y=ylab, x=xlab, color="Method") +
+  plt <- plt + ggplot2::labs(y=ylab, x=xlab, color="Method", title=main, subtitle=sub) +
     cowplot::theme_cowplot() +
     #coord_cartesian(xlim=c(0, floor(max(d$index)*1.02)), ylim=c(0, ylim_max*1.2)) + #fix this line
     ggplot2::theme(
@@ -262,19 +258,23 @@ scrub_plot <- function(
 
 #' Plot scrubbing results
 #' 
-#' Plot a leverage, DVARS, or FD timeseries from a \code{"scrub_projection"},
-#'  \code{"scrub_DVARS"}, or \code{"scrub_FD"} object, respectively. Highlight 
+#' Plot a leverage, DVARS, or FD timeseries from a \code{"IDvols_projection"},
+#'  \code{"IDvols_DVARS"}, or \code{"IDvols_FD"} object, respectively. Highlight 
 #'  volumes flagged for outlier presence.
 #'
-#' @param x The \code{"scrub_*"} object.
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param x The \code{"IDvols_*"} object.
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #'
 #' @return A ggplot
 #'
 #' @keywords internal
-plot_scrub_wrapper <- function(x, title=NULL, ...){
+plot_IDvols_wrapper <- function(x, title=NULL, ...){
   gg_args <- list(...)
   mtype <- as.character(x$measure_info["type"])
   stopifnot(mtype %in% c("Leverage", "DVARS", "FD"))
@@ -287,7 +287,16 @@ plot_scrub_wrapper <- function(x, title=NULL, ...){
       as.character(ifelse("name" %in% names(x$measure_info), x$measure_info["name"], x$measure_info["type"]))
     )
   }
-  if (mtype == "DVARS") { meas <- meas[,c("DPD", "ZD")] }
+  if (mtype == "DVARS") {
+    # Plot DPD and ZD. If only one of them has a cutoff, plot only that one, so
+    #   that its cutoff is not also drawn for the other.
+    dv_meas <- c("DPD", "ZD")
+    if (any(dv_meas %in% names(x$outlier_cutoff))) {
+      dv_meas <- dv_meas[dv_meas %in% names(x$outlier_cutoff)]
+    }
+    meas <- meas[, dv_meas, drop=FALSE]
+    x$outlier_cutoff <- x$outlier_cutoff[dv_meas[dv_meas %in% names(x$outlier_cutoff)]]
+  }
 
   # Cutoff
   if (all(is.na(x$outlier_cutoff))) {
@@ -303,18 +312,20 @@ plot_scrub_wrapper <- function(x, title=NULL, ...){
     ylim_min <- min(0, min(meas)); ylim_max <- max(meas)
   }
 
-  # Make the plot
-  if ("legend.position" %in% names(gg_args)) {
-    plt <- scrub_plot(
-      meas, cut, flag_intersect=(mtype=="DVARS"), 
-      ylab=mtype, ylim_min=ylim_min, ylim_max=ylim_max, ...
-    )
-  } else {
-    plt <- scrub_plot(
-      meas, cut, legend.position="none", flag_intersect=(mtype=="DVARS"), 
-      ylab=mtype, ylim_min=ylim_min, ylim_max=ylim_max, ...
-    )
+  # Make the plot. The y-axis label and legend position have defaults here, 
+  #   which arguments in `...` override.
+  if (!("ylab" %in% names(gg_args))) { gg_args$ylab <- mtype }
+  # Show the legend only if there is more than one measure to tell apart.
+  if (!("legend.position" %in% names(gg_args))) { 
+    gg_args$legend.position <- ifelse(ncol(meas) > 1, "right", "none")
   }
+  plt <- do.call(IDvols_plot, c(
+    list(
+      meas, cut, flag_intersect=(mtype=="DVARS"), 
+      ylim_min=ylim_min, ylim_max=ylim_max
+    ), 
+    gg_args
+  ))
 
   # Add title.
   if(!is.null(title)){
@@ -331,70 +342,91 @@ plot_scrub_wrapper <- function(x, title=NULL, ...){
   return(plt)
 }
 
-#' Plot a \code{"scrub_projection"} object
+#' Plot a \code{"IDvols_projection"} object
 #' 
-#' @param x The \code{"scrub_projection"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param x The \code{"IDvols_projection"} object
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
-#' @method plot scrub_projection
+#' @method plot IDvols_projection
 #' @export
-plot.scrub_projection <- function(x, title=NULL, ...) {
-  plot_scrub_wrapper(x, title=title, ...)
+plot.IDvols_projection <- function(x, title=NULL, ...) {
+  plot_IDvols_wrapper(x, title=title, ...)
 }
 
-#' Plot a \code{"scrub_DVARS"} object
+#' Plot a \code{"IDvols_DVARS"} object
 #' 
-#' @param x The \code{"scrub_DVARS"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' Plots DPD and ZD with their cutoffs, and highlights the volumes flagged by
+#'  both (the dual cutoff). If only one of the two cutoffs was used, only that
+#'  measure is plotted.
+#' 
+#' @param x The \code{"IDvols_DVARS"} object
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
-#' @method plot scrub_DVARS
+#' @method plot IDvols_DVARS
 #' @export
-plot.scrub_DVARS <- function(x, title=NULL, ...) {
-  plot_scrub_wrapper(x, title=title, ...)
+plot.IDvols_DVARS <- function(x, title=NULL, ...) {
+  plot_IDvols_wrapper(x, title=title, ...)
 }
 
-#' Plot a \code{"scrub_FD"} object
+#' Plot a \code{"IDvols_FD"} object
 #' 
-#' @param x The \code{"scrub_FD"} object
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param x The \code{"IDvols_FD"} object
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #' 
 #' @return A ggplot
 #' 
-#' @method plot scrub_FD
+#' @method plot IDvols_FD
 #' @export
-plot.scrub_FD <- function(x, title=NULL, ...) {
-  plot_scrub_wrapper(x, title=title, ...)
+plot.IDvols_FD <- function(x, title=NULL, ...) {
+  plot_IDvols_wrapper(x, title=title, ...)
 }
 
-#' Plot a \code{"scrub_projection_multi"} object
+#' Plot a \code{"IDvols_projection_multi"} object
 #'
-#' @param x The \code{"scrub_projection_multi"} object.
-#' @param title (Optional) If provided, will add a title to the plot.
-#' @param ... Additional arguments to ggplot, e.g. \code{main}, \code{sub}, 
-#'  \code{xlab}, \code{ylab}, \code{legend.position}
+#' @param x The \code{"IDvols_projection_multi"} object.
+#' @param title (Optional) If provided, will add a bold title above the plot
+#'  with \code{cowplot}.
+#' @param ... Additional arguments: \code{main} (a title drawn by ggplot),
+#'  \code{sub} (subtitle), \code{xlab}, \code{ylab}, \code{legend.position}
+#'  (by default, \code{"right"} if more than one measure is plotted and 
+#'  \code{"none"} otherwise), \code{alpha}, \code{geom} (\code{"point"} or 
+#'  \code{"line"}), \code{colors} and \code{log_y}.
 #'
 #' @return A ggplot
 #'
-# @method plot scrub_projection_multi
+#' @method plot IDvols_projection_multi
+#' @export
 #' @keywords internal
-plot.scrub_projection_multi <- function(x, title=NULL, ...){
+plot.IDvols_projection_multi <- function(x, title=NULL, ...){
   gg_args <- list(...)
-  
-  if ("legend.position" %in% names(gg_args)) {
-    plt <- scrub_plot(x$measure, x$outlier_cutoff, ...)
-  } else {
-    plt <- scrub_plot(x$measure, x$outlier_cutoff, legend.position="none", ...)
+
+  # The legend is shown by default if there is more than one measure.
+  if (!("legend.position" %in% names(gg_args))) { 
+    gg_args$legend.position <- ifelse(ncol(x$measure) > 1, "right", "none")
   }
+  plt <- do.call(IDvols_plot, c(list(x$measure, x$outlier_cutoff), gg_args))
 
   # Add title.
   if(!is.null(title)){

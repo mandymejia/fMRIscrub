@@ -10,7 +10,11 @@ sd_hIQR(x, d = 1)
 \item{x}{Numeric vector of data to estimate standard deviation for.}
 
 \item{d}{The scalar power transformation parameter. \eqn{w = x^{1/d}} is
-computed to obtain \eqn{w \sim N(\mu_w, \sigma_w^2)}.}
+computed to obtain \eqn{w \sim N(\mu_w, \sigma_w^2)}.
+
+Quantiles use \code{type=5}, the definition of MATLAB's \code{quantile()},
+to match \code{DVARSCalc.m} of Afyouni and Nichols. (Their Python code uses
+\code{numpy.percentile}, which is R's default \code{type=7}.)}
 }
 \value{
 Scalar for the robust estimate of standard deviation.

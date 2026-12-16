@@ -4,33 +4,56 @@
 \alias{high_kurtosis}
 \title{Which components have high kurtosis?}
 \usage{
-high_kurtosis(Comps, kurt_quantile = 0.99, n_sim = 5000, min_1 = FALSE)
+high_kurtosis(
+  Comps,
+  kurt_quantile = 0.99,
+  n_sim = 5000,
+  min_1 = FALSE,
+  seed = NULL
+)
 }
 \arguments{
 \item{Comps}{A matrix; each column is a component. For PCA, this is the U
-matrix. For ICA, this is the M matrix.}
+matrix. For ICA, this is the M matrix. There must be at least five rows.}
 
-\item{kurt_quantile}{components with kurtosis of at least this quantile are kept.}
+\item{kurt_quantile}{Components with kurtosis greater than this quantile
+of the sampling distribution are selected. Must be at least 0 and less
+than 1. Default: \code{0.99}.}
 
-\item{n_sim}{The number of simulation data to use for estimating the sampling
-distribution of kurtosis. Only used if a new simulation is performed. (If
-\eqn{n<1000} and the quantile is 90\%, a pre-computed value is used instead.
-If \eqn{n>1000}, the theoretical asymptotic distribution is used instead.)}
+\item{n_sim}{The number of simulated components to use for estimating the
+sampling distribution of kurtosis. Only used if a new simulation is
+performed: see the Details. Default: \code{5000}.}
 
 \item{min_1}{Require at least one component to be selected? In other words, if
 no components meet the quantile cutoff, should the component with the highest
 kurtosis be returned? Default: \code{FALSE}.}
+
+\item{seed}{Set a seed right before the simulation, if one is performed? If
+\code{NULL} (default), do not set a seed. If numeric, will use as the seed.
+The state of the random number generator is restored afterward.}
 }
 \value{
-A logical vector indicating whether each component has high kurtosis.
+A two-element list: \code{kurt}, a numeric vector with the computed
+kurtosis values for each component (\code{-Inf} for constant components),
+and \code{high}, a logical vector indicating whether each component has
+high kurtosis.
 }
 \description{
 The kurtosis cutoff is a high quantile (default 0.99) of the sampling distribution
-of kurtosis for Normal iid data of the same length as the components; it is
-estimated by simulation or calculated from the theoretical asymptotic
-distribution if the components are long enough.
+of kurtosis for Normal iid data of the same length as the components. How
+it is obtained depends on the length \eqn{n} of the components and on the
+quantile:
 }
 \details{
+\itemize{
+\item{\eqn{n < 1000} and the 0.99 quantile: a value precomputed from 100,000 simulations for each length is used.}
+\item{\eqn{n < 1000} and any other quantile: it is estimated by a new simulation with \code{n_sim} draws.}
+\item{\eqn{n \geq 1000}: the quantile of a Normal distribution with mean zero and the theoretical variance of kurtosis for Normal data is used. Because the sampling distribution of kurtosis is right-skewed, this is lower than the true quantile: at the 0.99 quantile the cutoff drops from 0.403 at \eqn{n=999} to 0.360 at \eqn{n=1000}, and about 1.4 to 1.8 percent of Normal components exceed it, rather than 1 percent.}
+}
+
+Kurtosis is the excess kurtosis \eqn{m_4 / m_2^2 - 3}, where \eqn{m_k} is
+the \eqn{k}th sample central moment: \code{e1071::kurtosis(x, type=1)}.
+
 The components should not have any strong low-frequency trends, because trends
 can affect kurtosis in unpredictable ways unrelated to outlier presence.
 }
