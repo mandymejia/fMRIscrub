@@ -5,6 +5,8 @@
   and `"xifti"` objects were already accepted, through
   `fMRItools::as.matrix_ifti()`, which uses the voxels which are not always
   zero or missing. The documentation now says so more clearly.
+* `DVARS()`: warns if `X` has at least as many rows (timepoints) as columns
+  (voxels or vertices), since it may be voxels by timepoints by mistake.
 
 # 0.15.2
 

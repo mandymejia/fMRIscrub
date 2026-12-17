@@ -33,7 +33,9 @@ sd_hIQR <- function(x, d=1){
 #'  from github.com/asoroosh/DVARS .
 #'
 #' @param X a \eqn{T} by \eqn{N} numeric matrix representing an fMRI run. There should
-#'  not be any missing data (\code{NA} or \code{NaN}).
+#'  not be any missing data (\code{NA} or \code{NaN}). There should be fewer
+#'  timepoints than voxels or vertices: a warning is given if \eqn{T \ge N},
+#'  since \code{X} may then be \eqn{N} by \eqn{T} by mistake.
 #'
 #'  Can also be a \code{"xifti"} object, a 4D array, a \code{"niftiImage"}
 #'  (\code{RNifti}) or \code{"nifti"} (\code{oro.nifti}) object, or a file
@@ -117,6 +119,13 @@ DVARS <- function(
     X <- mask_4D(X, mask)
   }
   T_ <- nrow(X); N_ <- ncol(X)
+  if (T_ >= N_) {
+    warning(
+      "`X` has ", T_, " rows (timepoints) and ", N_, " columns (voxels or ",
+      "vertices). There should be fewer timepoints than voxels: if `X` is ",
+      "voxels by timepoints, use `t(X)`."
+    )
+  }
   if (anyNA(X)) {
     stop(
       "`X` has ", sum(colSums(is.na(X)) > 0), " column(s) with `NA` or `NaN` ",

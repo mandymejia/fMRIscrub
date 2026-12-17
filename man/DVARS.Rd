@@ -15,7 +15,9 @@ DVARS(
 }
 \arguments{
 \item{X}{a \eqn{T} by \eqn{N} numeric matrix representing an fMRI run. There should
-not be any missing data (\code{NA} or \code{NaN}).
+not be any missing data (\code{NA} or \code{NaN}). There should be fewer
+timepoints than voxels or vertices: a warning is given if \eqn{T \ge N},
+since \code{X} may then be \eqn{N} by \eqn{T} by mistake.
 
 Can also be a \code{"xifti"} object, a 4D array, a \code{"niftiImage"}
 (\code{RNifti}) or \code{"nifti"} (\code{oro.nifti}) object, or a file

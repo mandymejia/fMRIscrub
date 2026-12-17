@@ -708,3 +708,9 @@ test_that("DVARS checks `mask`", {
   arr_na <- arr; arr_na[which(mask)[1]] <- NA
   expect_error(DVARS(arr_na, mask=mask), "1 column\\(s\\) with `NA` or `NaN`")
 })
+
+test_that("DVARS warns if `X` may be voxels by timepoints", {
+  expect_no_warning(DVARS(Dat1))
+  expect_warning(DVARS(t(Dat1), normalize=FALSE), "4675 rows \\(timepoints\\) and 193 columns.*use `t\\(X\\)`")
+  expect_warning(DVARS(Dat1[, 1:193], normalize=FALSE), "193 rows \\(timepoints\\) and 193 columns")
+})
