@@ -35,6 +35,7 @@ importFrom(fMRItools,
   is_integer,
   is_posNum,
   nuisance_regression,
+  read_nifti,
   scale_med,
   validate_design_mat
 )

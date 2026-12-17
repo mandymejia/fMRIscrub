@@ -635,3 +635,76 @@ test_that("renamed functions are deprecated, and still work", {
   expect_identical(dv, DVARS(Dat1))
   expect_identical(suppressWarnings(scrub(Dat1, "DVARS", cutoff_DPD=3)), IDvols(Dat1, "DVARS", cutoff_DPD=3))
 })
+
+# 4D data for the DVARS tests: `Dat1` placed at random voxels of a 10 x 10 x 50
+#   volume, in order of voxel index. The other voxels are zero.
+Dat1_4D <- function(){
+  set.seed(4)
+  mask <- array(FALSE, c(10, 10, 50))
+  mask[sort(sample(length(mask), ncol(Dat1)))] <- TRUE
+  arr <- array(0, c(dim(mask), nrow(Dat1)))
+  arr[rep(mask, nrow(Dat1))] <- t(Dat1)
+  list(arr=arr, mask=mask)
+}
+
+test_that("DVARS accepts 4D data, with or without a mask", {
+  d4 <- Dat1_4D(); arr <- d4$arr; mask <- d4$mask
+  dv <- DVARS(Dat1)
+  dv0 <- DVARS(Dat1, normalize=FALSE)
+  # Without a mask: the voxels which are not always zero. Normalization drops
+  #   the always-zero voxels of `Dat1` too, so the result is the same.
+  expect_equal(DVARS(arr), dv, tolerance=1e-12)
+  # With a mask: exactly the voxels of `Dat1`, including its always-zero ones.
+  #   These matter if `normalize=FALSE`, since they count in the mean over voxels.
+  expect_identical(DVARS(arr, mask=mask), dv)
+  expect_identical(DVARS(arr, mask=mask, normalize=FALSE), dv0)
+  expect_false(isTRUE(all.equal(DVARS(arr, normalize=FALSE)$measure, dv0$measure)))
+  # Numeric masks, and masks with a fourth dimension of length one.
+  expect_identical(DVARS(arr, mask=mask*1), dv)
+  expect_identical(DVARS(arr, mask=array(mask*2, c(dim(mask), 1))), dv)
+  # A smaller mask: the same as subsetting the matrix.
+  mask2 <- mask; mask2[,, 26:50] <- FALSE
+  expect_identical(
+    DVARS(arr, mask=mask2, normalize=FALSE),
+    DVARS(Dat1[, mask2[mask]], normalize=FALSE)
+  )
+})
+
+test_that("DVARS accepts NIFTI objects and files, with or without a mask", {
+  skip_if_not_installed("RNifti")
+  d4 <- Dat1_4D(); arr <- d4$arr; mask <- d4$mask
+  dv <- DVARS(Dat1)
+  nii <- RNifti::asNifti(arr); nii_mask <- RNifti::asNifti(mask*1)
+  expect_equal(DVARS(nii), dv, tolerance=1e-12)
+  expect_identical(DVARS(nii, mask=nii_mask), dv)
+  expect_identical(DVARS(nii, mask=mask), dv)
+  f <- tempfile(fileext=".nii.gz"); f_mask <- tempfile(fileext=".nii.gz")
+  on.exit(unlink(c(f, f_mask)))
+  RNifti::writeNifti(arr, f, datatype="double")
+  RNifti::writeNifti(mask*1, f_mask, datatype="uint8")
+  expect_equal(DVARS(f), dv, tolerance=1e-12)
+  expect_identical(DVARS(f, mask=f_mask), dv)
+  skip_if_not_installed("oro.nifti")
+  expect_identical(DVARS(oro.nifti::nifti(arr), mask=oro.nifti::nifti(mask*1)), dv)
+})
+
+test_that("DVARS accepts a xifti object", {
+  skip_if_not_installed("ciftiTools")
+  xii <- ciftiTools::as.xifti(cortexL=t(Dat1))
+  expect_identical(DVARS(xii), DVARS(Dat1))
+})
+
+test_that("DVARS checks `mask`", {
+  d4 <- Dat1_4D(); arr <- d4$arr; mask <- d4$mask
+  expect_error(DVARS(Dat1, mask=mask), "only be used with 4D data")
+  expect_error(DVARS(arr, mask=mask[,, 1:49]), "10 x 10 x 50. `mask` has dimensions 10 x 10 x 49")
+  expect_error(DVARS(arr, mask=as.vector(mask)), "same spatial dimensions")
+  expect_error(DVARS(arr, mask=mask & FALSE), "`mask` is empty")
+  mask_na <- mask*1; mask_na[1] <- NA
+  expect_error(DVARS(arr, mask=mask_na), "`mask` has missing values")
+  expect_error(DVARS(arr, mask="mask.txt"), "should be a NIFTI file")
+  expect_error(DVARS("bold.dtseries.nii", mask=mask), "not a NIFTI file")
+  # Missing data in a masked voxel.
+  arr_na <- arr; arr_na[which(mask)[1]] <- NA
+  expect_error(DVARS(arr_na, mask=mask), "1 column\\(s\\) with `NA` or `NaN`")
+})

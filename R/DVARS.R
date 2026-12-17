@@ -33,9 +33,14 @@ sd_hIQR <- function(x, d=1){
 #'  from github.com/asoroosh/DVARS .
 #'
 #' @param X a \eqn{T} by \eqn{N} numeric matrix representing an fMRI run. There should
-#'  not be any missing data (\code{NA} or \code{NaN}). Can also be a 
-#'  \code{"xifti"} object, a 4D array, or a file path to a CIFTI, NIFTI or 
-#'  GIFTI: any input for \code{\link[fMRItools]{as.matrix_ifti}}.
+#'  not be any missing data (\code{NA} or \code{NaN}).
+#'
+#'  Can also be a \code{"xifti"} object, a 4D array, a \code{"niftiImage"}
+#'  (\code{RNifti}) or \code{"nifti"} (\code{oro.nifti}) object, or a file
+#'  path to a CIFTI, NIFTI or GIFTI: any input for
+#'  \code{\link[fMRItools]{as.matrix_ifti}}. 4D (NIFTI) data are converted to
+#'  a \eqn{T} by \eqn{N} matrix of the voxels in \code{mask}, or, without a
+#'  \code{mask}, of the voxels which are not always zero or missing.
 #' @param normalize Normalize the data? Default: \code{TRUE}. Normalization removes 
 #'  constant-zero voxels, scales by 100 / the median of the mean image, and 
 #'  then centers each voxel on its mean. So the data must not have been 
@@ -63,6 +68,12 @@ sd_hIQR <- function(x, d=1){
 #'  \code{Stat.pvals < 0.05/(T-1)}, because \code{ZD} is
 #'  \code{-qnorm(p)} for the upper-tail p-value \code{p}.
 #' @param verbose Should occasional updates be printed? Default is \code{FALSE}.
+#' @param mask For 4D (NIFTI) data only: the voxels to use. A 3D logical or
+#'  numeric array with the same spatial dimensions as \code{X} (the first three
+#'  of \code{dim(X)}), a NIFTI object, or a NIFTI file path. Numeric masks are
+#'  \code{TRUE} where nonzero. Default: \code{NULL}, to use the voxels which are
+#'  not always zero or missing. Any voxel in \code{mask} with missing data
+#'  causes an error, as for \code{X}.
 #'
 #' @return A \code{"IDvols_DVARS"} object, i.e. a list with components
 #' \describe{
@@ -92,14 +103,19 @@ sd_hIQR <- function(x, d=1){
 #' }
 #' 
 DVARS <- function(
-  X, normalize=TRUE, 
+  X, normalize=TRUE,
   cutoff_DPD=5,
   cutoff_ZD=-qnorm(.05 / (nrow(as.matrix_ifti(X)) - 1)),
-  verbose=FALSE){
+  verbose=FALSE, mask=NULL){
 
   cutoff_DVARS <- NULL
 
-  X <- as.matrix_ifti(X, verbose=verbose)
+  # (`X` becomes a matrix here, before the default `cutoff_ZD` is evaluated.)
+  if (is.null(mask)) {
+    X <- as.matrix_ifti(X, verbose=verbose)
+  } else {
+    X <- mask_4D(X, mask)
+  }
   T_ <- nrow(X); N_ <- ncol(X)
   if (anyNA(X)) {
     stop(
@@ -209,4 +225,69 @@ DVARS <- function(
   }
 
   structure(out, class="IDvols_DVARS")
+}
+
+#' Mask 4D data
+#'
+#' Converts 4D (NIFTI) data to a \eqn{T} by \eqn{N} matrix of the voxels in
+#'  a mask.
+#'
+#' @param X A 4D array, a NIFTI object, or a NIFTI file path.
+#' @param mask A 3D logical or numeric array with the same spatial dimensions
+#'  as \code{X}, a NIFTI object, or a NIFTI file path. Numeric masks are
+#'  \code{TRUE} where nonzero.
+#'
+#' @importFrom fMRItools read_nifti
+#' @return The \eqn{T} by \eqn{N} data matrix, with the in-mask voxels in
+#'  the order of their (column-major) array index.
+#'
+#' @keywords internal
+#'
+mask_4D <- function(X, mask){
+  is_fname <- function(x){ is.character(x) && length(x)==1 }
+  is_nii_fname <- function(x){
+    grepl("\\.nii(\\.gz)?$", x) && !grepl("\\.d[a-z]+\\.nii$", x)
+  }
+
+  if (is_fname(X)) {
+    if (!is_nii_fname(X)) {
+      stop("`mask` can only be used with 4D data, but `X` is not a NIFTI file.")
+    }
+    X <- read_nifti(X)
+  }
+  if (is_fname(mask)) {
+    if (!is_nii_fname(mask)) { stop("`mask` should be a NIFTI file, if a file path.") }
+    mask <- read_nifti(mask)
+  }
+  # `oro.nifti` objects are S4 objects which hold the array in `.Data`.
+  if (isS4(X)) { X <- X@.Data }
+  if (isS4(mask)) { mask <- mask@.Data }
+
+  if (!is.numeric(X) || length(dim(X)) != 4) {
+    stop(
+      "`mask` can only be used with 4D data: a 4D array, a NIFTI object, or a ",
+      "NIFTI file path. `X` has ", length(dim(X)), " dimensions."
+    )
+  }
+  dm <- dim(mask)
+  # A 3D mask may be stored with a fourth dimension of length one.
+  if (length(dm)==4 && dm[4]==1) { dm <- dm[seq(3)] }
+  if (!(is.logical(mask) || is.numeric(mask)) || length(dm) != 3 ||
+    any(dm != dim(X)[seq(3)])) {
+    stop(
+      "`mask` should be a 3D array with the same spatial dimensions as `X`, ",
+      paste(dim(X)[seq(3)], collapse=" x "), ". ",
+      if (length(dm) > 0) {
+        paste0("`mask` has dimensions ", paste(dm, collapse=" x "), ".")
+      } else {
+        "`mask` has no dimensions."
+      }
+    )
+  }
+  if (anyNA(mask)) { stop("`mask` has missing values.") }
+  mask <- as.vector(mask != 0)
+  if (!any(mask)) { stop("`mask` is empty.") }
+
+  T_ <- dim(X)[4]
+  t(matrix(X[rep(mask, T_)], ncol=T_))
 }

@@ -9,14 +9,20 @@ DVARS(
   normalize = TRUE,
   cutoff_DPD = 5,
   cutoff_ZD = -qnorm(0.05/(nrow(as.matrix_ifti(X)) - 1)),
-  verbose = FALSE
+  verbose = FALSE,
+  mask = NULL
 )
 }
 \arguments{
 \item{X}{a \eqn{T} by \eqn{N} numeric matrix representing an fMRI run. There should
-not be any missing data (\code{NA} or \code{NaN}). Can also be a
-\code{"xifti"} object, a 4D array, or a file path to a CIFTI, NIFTI or
-GIFTI: any input for \code{\link[fMRItools]{as.matrix_ifti}}.}
+not be any missing data (\code{NA} or \code{NaN}).
+
+Can also be a \code{"xifti"} object, a 4D array, a \code{"niftiImage"}
+(\code{RNifti}) or \code{"nifti"} (\code{oro.nifti}) object, or a file
+path to a CIFTI, NIFTI or GIFTI: any input for
+\code{\link[fMRItools]{as.matrix_ifti}}. 4D (NIFTI) data are converted to
+a \eqn{T} by \eqn{N} matrix of the voxels in \code{mask}, or, without a
+\code{mask}, of the voxels which are not always zero or missing.}
 
 \item{normalize}{Normalize the data? Default: \code{TRUE}. Normalization removes
 constant-zero voxels, scales by 100 / the median of the mean image, and
@@ -46,6 +52,13 @@ values. It is the same as their rule
 \code{-qnorm(p)} for the upper-tail p-value \code{p}.}
 
 \item{verbose}{Should occasional updates be printed? Default is \code{FALSE}.}
+
+\item{mask}{For 4D (NIFTI) data only: the voxels to use. A 3D logical or
+numeric array with the same spatial dimensions as \code{X} (the first three
+of \code{dim(X)}), a NIFTI object, or a NIFTI file path. Numeric masks are
+\code{TRUE} where nonzero. Default: \code{NULL}, to use the voxels which are
+not always zero or missing. Any voxel in \code{mask} with missing data
+causes an error, as for \code{X}.}
 }
 \value{
 A \code{"IDvols_DVARS"} object, i.e. a list with components
