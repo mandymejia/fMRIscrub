@@ -75,7 +75,8 @@ sd_hIQR <- function(x, d=1){
 #'  of \code{dim(X)}), a NIFTI object, or a NIFTI file path. Numeric masks are
 #'  \code{TRUE} where nonzero. Default: \code{NULL}, to use the voxels which are
 #'  not always zero or missing. Any voxel in \code{mask} with missing data
-#'  causes an error, as for \code{X}.
+#'  causes an error, as for \code{X}. Passed to
+#'  \code{\link[fMRItools]{as.matrix_ifti}}.
 #'
 #' @return A \code{"IDvols_DVARS"} object, i.e. a list with components
 #' \describe{
@@ -113,11 +114,7 @@ DVARS <- function(
   cutoff_DVARS <- NULL
 
   # (`X` becomes a matrix here, before the default `cutoff_ZD` is evaluated.)
-  if (is.null(mask)) {
-    X <- as.matrix_ifti(X, verbose=verbose)
-  } else {
-    X <- mask_4D(X, mask)
-  }
+  X <- as.matrix_ifti(X, verbose=verbose, mask=mask)
   T_ <- nrow(X); N_ <- ncol(X)
   if (T_ >= N_) {
     warning(
@@ -236,67 +233,3 @@ DVARS <- function(
   structure(out, class="IDvols_DVARS")
 }
 
-#' Mask 4D data
-#'
-#' Converts 4D (NIFTI) data to a \eqn{T} by \eqn{N} matrix of the voxels in
-#'  a mask.
-#'
-#' @param X A 4D array, a NIFTI object, or a NIFTI file path.
-#' @param mask A 3D logical or numeric array with the same spatial dimensions
-#'  as \code{X}, a NIFTI object, or a NIFTI file path. Numeric masks are
-#'  \code{TRUE} where nonzero.
-#'
-#' @importFrom fMRItools read_nifti
-#' @return The \eqn{T} by \eqn{N} data matrix, with the in-mask voxels in
-#'  the order of their (column-major) array index.
-#'
-#' @keywords internal
-#'
-mask_4D <- function(X, mask){
-  is_fname <- function(x){ is.character(x) && length(x)==1 }
-  is_nii_fname <- function(x){
-    grepl("\\.nii(\\.gz)?$", x) && !grepl("\\.d[a-z]+\\.nii$", x)
-  }
-
-  if (is_fname(X)) {
-    if (!is_nii_fname(X)) {
-      stop("`mask` can only be used with 4D data, but `X` is not a NIFTI file.")
-    }
-    X <- read_nifti(X)
-  }
-  if (is_fname(mask)) {
-    if (!is_nii_fname(mask)) { stop("`mask` should be a NIFTI file, if a file path.") }
-    mask <- read_nifti(mask)
-  }
-  # `oro.nifti` objects are S4 objects which hold the array in `.Data`.
-  if (isS4(X)) { X <- X@.Data }
-  if (isS4(mask)) { mask <- mask@.Data }
-
-  if (!is.numeric(X) || length(dim(X)) != 4) {
-    stop(
-      "`mask` can only be used with 4D data: a 4D array, a NIFTI object, or a ",
-      "NIFTI file path. `X` has ", length(dim(X)), " dimensions."
-    )
-  }
-  dm <- dim(mask)
-  # A 3D mask may be stored with a fourth dimension of length one.
-  if (length(dm)==4 && dm[4]==1) { dm <- dm[seq(3)] }
-  if (!(is.logical(mask) || is.numeric(mask)) || length(dm) != 3 ||
-    any(dm != dim(X)[seq(3)])) {
-    stop(
-      "`mask` should be a 3D array with the same spatial dimensions as `X`, ",
-      paste(dim(X)[seq(3)], collapse=" x "), ". ",
-      if (length(dm) > 0) {
-        paste0("`mask` has dimensions ", paste(dm, collapse=" x "), ".")
-      } else {
-        "`mask` has no dimensions."
-      }
-    )
-  }
-  if (anyNA(mask)) { stop("`mask` has missing values.") }
-  mask <- as.vector(mask != 0)
-  if (!any(mask)) { stop("`mask` is empty.") }
-
-  T_ <- dim(X)[4]
-  t(matrix(X[rep(mask, T_)], ncol=T_))
-}

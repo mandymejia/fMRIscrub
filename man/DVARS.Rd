@@ -60,7 +60,8 @@ numeric array with the same spatial dimensions as \code{X} (the first three
 of \code{dim(X)}), a NIFTI object, or a NIFTI file path. Numeric masks are
 \code{TRUE} where nonzero. Default: \code{NULL}, to use the voxels which are
 not always zero or missing. Any voxel in \code{mask} with missing data
-causes an error, as for \code{X}.}
+causes an error, as for \code{X}. Passed to
+\code{\link[fMRItools]{as.matrix_ifti}}.}
 }
 \value{
 A \code{"IDvols_DVARS"} object, i.e. a list with components

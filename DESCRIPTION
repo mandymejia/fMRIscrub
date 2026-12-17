@@ -42,7 +42,7 @@ License: GPL-3
 Encoding: UTF-8
 Imports:
     e1071,
-    fMRItools (>= 0.2.2),
+    fMRItools (>= 0.11.0),
     robustbase,
     stats,
     utils

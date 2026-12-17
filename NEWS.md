@@ -1,7 +1,8 @@
 # 0.16.0
 
 * `DVARS()`: new argument `mask`, to choose the voxels of 4D (NIFTI) data: a
-  3D array, NIFTI object or NIFTI file. 4D arrays, NIFTI objects and files,
+  3D array, NIFTI object or NIFTI file. It is passed to
+  `fMRItools::as.matrix_ifti()`, so `fMRItools (>= 0.11.0)` is required. 4D arrays, NIFTI objects and files,
   and `"xifti"` objects were already accepted, through
   `fMRItools::as.matrix_ifti()`, which uses the voxels which are not always
   zero or missing. The documentation now says so more clearly.

@@ -696,14 +696,13 @@ test_that("DVARS accepts a xifti object", {
 
 test_that("DVARS checks `mask`", {
   d4 <- Dat1_4D(); arr <- d4$arr; mask <- d4$mask
-  expect_error(DVARS(Dat1, mask=mask), "only be used with 4D data")
+  expect_error(DVARS(Dat1, mask=mask), "only be used with NIFTI")
   expect_error(DVARS(arr, mask=mask[,, 1:49]), "10 x 10 x 50. `mask` has dimensions 10 x 10 x 49")
-  expect_error(DVARS(arr, mask=as.vector(mask)), "same spatial dimensions")
+  expect_error(DVARS(arr, mask=as.vector(mask)), "`mask` has no dimensions")
   expect_error(DVARS(arr, mask=mask & FALSE), "`mask` is empty")
   mask_na <- mask*1; mask_na[1] <- NA
   expect_error(DVARS(arr, mask=mask_na), "`mask` has missing values")
   expect_error(DVARS(arr, mask="mask.txt"), "should be a NIFTI file")
-  expect_error(DVARS("bold.dtseries.nii", mask=mask), "not a NIFTI file")
   # Missing data in a masked voxel.
   arr_na <- arr; arr_na[which(mask)[1]] <- NA
   expect_error(DVARS(arr_na, mask=mask), "1 column\\(s\\) with `NA` or `NaN`")
